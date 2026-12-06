@@ -16,9 +16,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(pathOrUrl) {
   const url = pathOrUrl.startsWith("http") ? pathOrUrl : API + pathOrUrl;
   for (let essai = 1; essai <= 3; essai++) {
-    const r = await fetch(url, { headers: { "X-MAL-CLIENT-ID": CLIENT_ID, Accept: "application/json" } });
+    const r = await fetch(url, {
+      headers: { "X-MAL-CLIENT-ID": CLIENT_ID, Accept: "application/json" },
+    });
     if (r.ok) return r.json();
-    if (r.status >= 500 || r.status === 429) { await sleep(1500 * essai); continue; }
+    if (r.status >= 500 || r.status === 429) {
+      await sleep(1500 * essai);
+      continue;
+    }
     throw new Error(`HTTP ${r.status} sur ${url.replace(API, "")}`);
   }
   throw new Error("Échec après 3 essais : " + url.replace(API, ""));
@@ -57,7 +62,10 @@ async function fetchList(user, kind) {
 }
 
 async function fetchRanking(kind) {
-  const f = kind === "anime" ? "id,title,main_picture,mean,rank,num_episodes" : "id,title,main_picture,mean,rank,num_chapters";
+  const f =
+    kind === "anime"
+      ? "id,title,main_picture,mean,rank,num_episodes"
+      : "id,title,main_picture,mean,rank,num_chapters";
   const d = await get(`/${kind}/ranking?ranking_type=all&limit=10&fields=${f}`);
   return (d.data || []).map(({ node: n, ranking }) => ({
     rank: ranking?.rank,
@@ -100,7 +108,10 @@ for (const user of users) {
 }
 
 try {
-  await save("data/rankings.json", { anime: await fetchRanking("anime"), manga: await fetchRanking("manga") });
+  await save("data/rankings.json", {
+    anime: await fetchRanking("anime"),
+    manga: await fetchRanking("manga"),
+  });
 } catch (e) {
   console.error("✘ classements : " + e.message);
 }
