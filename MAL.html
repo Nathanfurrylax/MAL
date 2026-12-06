@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAL Dashboard — V0.2</title>
+  <title>MAL Dashboard — Explorateur de Compte & API MyAnimeList — V0.3</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Icônes Lucide via CDN -->
@@ -11,25 +11,23 @@
   <!-- Polices Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
-            app: {
-              bg: '#0B0F19',
-              card: '#111827',
-              cardHover: '#162033',
-              border: '#1F2937',
+            base: {
+              bg: '#090D16',
+              surface: '#111827',
+              elevated: '#182234',
+              border: '#243044',
               mal: '#2E51A2',
-              cyan: '#38BDF8',
-              emerald: '#10B981',
             }
           }
         }
@@ -37,165 +35,116 @@
     }
   </script>
   <style>
-    body {
-      background-color: #0B0F19;
+    /* Lisibilité optimale et contraste élevé */
+    html, body {
+      background-color: #090D16;
       color: #F8FAFC;
+      font-family: 'Inter', system-ui, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
+
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: #0B0F19;
+      background: #090D16;
     }
     ::-webkit-scrollbar-thumb {
-      background: #1F2937;
+      background: #243044;
       border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #374151;
+      background: #364763;
     }
-    .glass-nav {
-      background: rgba(11, 15, 25, 0.88);
+
+    .glass-header {
+      background: rgba(9, 13, 22, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
+
     .skeleton {
-      background: linear-gradient(90deg, #111827 25%, #1F2937 50%, #111827 75%);
+      background: linear-gradient(90deg, #111827 25%, #1E293B 50%, #111827 75%);
       background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
+      animation: shimmer 1.4s infinite;
     }
+
     @keyframes shimmer {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
-    /* Coloration syntaxique JSON */
-    .json-key { color: #38BDF8; }
-    .json-string { color: #10B981; }
-    .json-number { color: #FBBF24; }
-    .json-boolean { color: #C084FC; }
-    .json-null { color: #94A3B8; }
 
-    /* Éditeur .env avec numéros de lignes synchronisés */
-    .env-editor-wrap {
-      display: flex;
-      background: #070A12;
-      border: 1px solid #1F2937;
-      border-radius: 0.75rem;
-      overflow: hidden;
-    }
-    .env-line-numbers {
-      user-select: none;
-      text-align: right;
-      padding: 0.75rem 0.65rem;
-      background: #0B0F19;
-      color: #4B5563;
-      border-right: 1px solid #1F2937;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      line-height: 1.5rem;
-      min-width: 2.75rem;
-      overflow: hidden;
-    }
-    .env-textarea {
-      flex: 1;
-      background: transparent;
-      color: #E2E8F0;
-      padding: 0.75rem;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      line-height: 1.5rem;
-      resize: none;
-      outline: none;
-      white-space: pre;
-      overflow-x: auto;
-    }
+    /* Coloration syntaxique JSON lisible */
+    .json-key { color: #7DD3FC; }
+    .json-string { color: #6EE7B7; }
+    .json-number { color: #FCD34D; }
+    .json-boolean { color: #D8B4FE; }
+    .json-null { color: #CBD5E1; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-white">
 
-  <!-- Conteneur de notifications Toast -->
+  <!-- Notifications Toast -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Barre de navigation supérieure -->
-  <header class="sticky top-0 z-40 glass-nav border-b border-app-border">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+  <!-- En-tête fixe et clair -->
+  <header class="sticky top-0 z-40 glass-header border-b border-base-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5">
         
-        <!-- Identité & Badges d'état -->
-        <div class="flex items-center justify-between gap-2">
+        <!-- Logo & Titre -->
+        <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2E51A2] via-sky-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-sky-500/15 border border-sky-400/20 shrink-0">
-              <span class="font-extrabold text-white tracking-tighter text-sm">MAL</span>
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2E51A2] to-sky-500 flex items-center justify-center shadow-md border border-sky-300/20 shrink-0">
+              <span class="font-extrabold text-white tracking-tight text-sm">MAL</span>
             </div>
             <div>
-              <div class="flex items-center flex-wrap gap-2">
-                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">MAL Dashboard</h1>
-                <!-- Badge Mode API actif -->
-                <span id="header-api-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/25">
-                  Jikan v4 (Public)
+              <div class="flex items-center gap-2">
+                <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">MAL Dashboard</h1>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  v0.3 • GitHub Pages
                 </span>
               </div>
-              <p class="text-xs text-slate-400 hidden sm:block">Explorateur de Compte, API MyAnimeList & Studio .env</p>
+              <p class="text-xs text-slate-300">Explorateur de compte & API publique MyAnimeList</p>
             </div>
           </div>
-
-          <!-- Badge d'état .env (Version Mobile) -->
-          <button
-            type="button"
-            onclick="openEnvModal('editor')"
-            id="env-badge-mobile"
-            class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold transition cursor-pointer"
-          >
-            <i data-lucide="file-key-2" class="w-3.5 h-3.5"></i>
-            <span class="env-badge-text">Configurer .env</span>
-          </button>
         </div>
 
-        <!-- Recherche Pseudo + Bouton .env Studio -->
+        <!-- Barre de recherche de compte -->
         <div class="flex flex-wrap items-center gap-2.5">
           <form id="search-form" class="flex-1 sm:flex-initial flex items-center gap-2">
-            <div class="relative flex-1 sm:w-60">
+            <div class="relative flex-1 sm:w-64">
               <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                 <i data-lucide="user" class="w-4 h-4"></i>
               </div>
               <input
                 type="text"
                 id="username-input"
-                placeholder="Pseudo MAL (ou @me)..."
+                placeholder="Entrer un pseudo MAL..."
                 value="Xinil"
                 required
-                class="w-full pl-9 pr-3 py-2 bg-app-card border border-app-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                aria-label="Pseudo MyAnimeList"
+                class="w-full pl-9 pr-3 py-2 bg-base-surface border border-base-border rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
               />
             </div>
             <button
               type="submit"
               id="load-btn"
-              class="px-4 py-2 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-sm font-semibold shadow-md shadow-blue-950/50 transition inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              class="px-4 py-2 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <i data-lucide="search" class="w-4 h-4"></i>
               <span>Charger</span>
             </button>
           </form>
 
-          <!-- Bouton rapide Exemple Xinil -->
           <button
             type="button"
             onclick="loadQuickUser('Xinil')"
-            class="px-3 py-2 rounded-xl bg-app-card hover:bg-app-cardHover border border-app-border text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap cursor-pointer"
+            class="px-3 py-2 rounded-xl bg-base-surface hover:bg-base-elevated border border-base-border text-xs font-medium text-slate-200 transition whitespace-nowrap cursor-pointer"
           >
-            Démo : <span class="text-sky-400 font-semibold">Xinil</span>
-          </button>
-
-          <!-- Badge d'état .env principal (Desktop) -->
-          <button
-            type="button"
-            onclick="openEnvModal('editor')"
-            id="env-badge-desktop"
-            class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold transition cursor-pointer shadow-sm"
-          >
-            <i data-lucide="file-code-2" class="w-4 h-4"></i>
-            <span class="env-badge-text">Configurer .env</span>
+            Exemple : <span class="text-sky-300 font-semibold">Xinil</span>
           </button>
         </div>
 
@@ -203,43 +152,38 @@
     </div>
   </header>
 
-  <!-- Conteneur Principal -->
+  <!-- Contenu Principal -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Bannière d'alerte / erreur contextuelle -->
-    <div id="error-banner" class="hidden rounded-2xl bg-rose-950/40 border border-rose-500/30 p-5">
-      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+    <!-- Bannière d'erreur lisible -->
+    <div id="error-banner" class="hidden rounded-2xl bg-rose-950/60 border border-rose-500/40 p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-start gap-3.5">
-          <div class="p-2 rounded-xl bg-rose-500/15 text-rose-400 shrink-0 mt-0.5">
-            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          <div class="p-2 rounded-xl bg-rose-500/20 text-rose-300 shrink-0 mt-0.5">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 id="error-title" class="text-sm sm:text-base font-bold text-rose-200">Erreur de récupération</h3>
-            <p id="error-message" class="text-xs sm:text-sm text-rose-300/90 mt-1 leading-relaxed"></p>
-            <div id="error-hint" class="hidden mt-2.5 text-xs text-slate-300 bg-black/40 rounded-xl p-3 border border-white/10"></div>
+            <h3 id="error-title" class="text-sm sm:text-base font-bold text-white">Erreur de chargement</h3>
+            <p id="error-message" class="text-xs sm:text-sm text-rose-200 mt-1 leading-relaxed"></p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button id="error-open-env-btn" onclick="openEnvModal('editor')" class="hidden px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-semibold transition cursor-pointer">
-            Ouvrir Studio .env
-          </button>
-          <button id="error-fallback-btn" onclick="fallbackToJikanAndRetry()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
-            Basculer sur Jikan v4
-          </button>
-          <button onclick="fetchUserDashboard(state.username)" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 text-rose-200 text-xs font-semibold transition cursor-pointer">
-            Réessayer
-          </button>
-        </div>
+        <button
+          type="button"
+          onclick="fetchUserDashboard(state.username)"
+          class="px-4 py-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-white text-xs font-semibold transition cursor-pointer shrink-0"
+        >
+          Réessayer
+        </button>
       </div>
     </div>
 
-    <!-- Squelettes de chargement (Skeletons) -->
+    <!-- Squelettes de chargement -->
     <div id="loading-skeleton" class="space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-4 rounded-2xl bg-app-card border border-app-border p-6 space-y-4">
+        <div class="lg:col-span-4 rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
           <div class="flex items-center gap-4">
             <div class="w-20 h-20 rounded-2xl skeleton"></div>
-            <div class="space-y-2 flex-1">
+            <div class="space-y-2.5 flex-1">
               <div class="h-6 w-36 rounded-lg skeleton"></div>
               <div class="h-4 w-24 rounded-lg skeleton"></div>
             </div>
@@ -250,7 +194,7 @@
           </div>
           <div class="h-10 rounded-xl skeleton"></div>
         </div>
-        <div class="lg:col-span-8 rounded-2xl bg-app-card border border-app-border p-6 space-y-5">
+        <div class="lg:col-span-8 rounded-2xl bg-base-surface border border-base-border p-6 space-y-5">
           <div class="flex justify-between">
             <div class="h-6 w-48 rounded-lg skeleton"></div>
             <div class="h-8 w-36 rounded-xl skeleton"></div>
@@ -274,70 +218,56 @@
       </div>
     </div>
 
-    <!-- Contenu Principal du Dashboard -->
+    <!-- Tableau de bord chargé -->
     <div id="dashboard-content" class="hidden space-y-6">
 
-      <!-- Navigation par onglets principaux du Dashboard -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-app-border pb-px">
-        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto" aria-label="Navigation principale">
+      <!-- Onglets principaux -->
+      <div class="border-b border-base-border">
+        <nav class="flex items-center gap-2 overflow-x-auto" aria-label="Onglets du tableau de bord">
           <button
             type="button"
-            onclick="switchDashboardTab('overview')"
-            id="nav-tab-overview"
-            class="dash-tab px-4 py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-400 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
+            onclick="switchTab('overview')"
+            id="tab-btn-overview"
+            class="px-4 py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-300 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
           >
             <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-            <span>Vue d'ensemble & Stats</span>
+            <span>Vue d'ensemble & Statistiques</span>
           </button>
 
           <button
             type="button"
-            onclick="switchDashboardTab('mylist')"
-            id="nav-tab-mylist"
-            class="dash-tab px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
+            onclick="switchTab('updates')"
+            id="tab-btn-updates"
+            class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
           >
-            <i data-lucide="library" class="w-4 h-4"></i>
-            <span>Ma Liste (Anime / Manga)</span>
-            <span id="mylist-badge-count" class="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">0</span>
+            <i data-lucide="list-video" class="w-4 h-4"></i>
+            <span>Activité & Mises à jour</span>
+            <span id="updates-count-badge" class="text-xs px-2 py-0.5 rounded-full bg-base-elevated text-slate-200 font-mono">0</span>
           </button>
 
           <button
             type="button"
-            onclick="switchDashboardTab('explorer')"
-            id="nav-tab-explorer"
-            class="dash-tab px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
+            onclick="switchTab('api')"
+            id="tab-btn-api"
+            class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
           >
             <i data-lucide="terminal" class="w-4 h-4"></i>
-            <span>Explorateur API & Console HTTP</span>
-            <span id="http-count-pill" class="text-[11px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-mono">0</span>
+            <span>Explorateur API & Console</span>
+            <span id="logs-count-badge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono">0</span>
           </button>
         </nav>
-
-        <!-- Raccourci d'état .env dans la barre d'onglets -->
-        <div class="pb-2 sm:pb-0 flex items-center gap-2">
-          <button
-            type="button"
-            onclick="openEnvModal('proxy')"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-app-card hover:bg-app-cardHover border border-app-border text-xs text-slate-300 transition cursor-pointer"
-            title="Générer un serveur proxy local Node.js (dotenv)"
-          >
-            <i data-lucide="server" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>Proxy Node.js <code class="text-emerald-400 font-mono">.env</code></span>
-          </button>
-        </div>
       </div>
 
-      <!-- ========================================================= -->
-      <!-- ONGLET DASHBOARD 1 : VUE D'ENSEMBLE & STATS               -->
-      <!-- ========================================================= -->
+      <!-- =============================================================== -->
+      <!-- ONGLET 1 : VUE D'ENSEMBLE & STATISTIQUES                        -->
+      <!-- =============================================================== -->
       <section id="panel-overview" class="space-y-6">
         
-        <!-- Ligne Supérieure : Profil Utilisateur (4 cols) + Statistiques Détaillées (8 cols) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
-          <!-- Carte Profil -->
-          <div class="lg:col-span-4 rounded-2xl bg-app-card border border-app-border p-6 flex flex-col justify-between relative overflow-hidden">
-            <div class="absolute top-0 inset-x-0 h-20 bg-gradient-to-r from-[#2E51A2]/35 via-sky-500/15 to-emerald-500/20 pointer-events-none"></div>
+          <!-- Carte Profil Utilisateur -->
+          <div class="lg:col-span-4 rounded-2xl bg-base-surface border border-base-border p-6 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-20 bg-gradient-to-r from-[#2E51A2]/40 via-sky-500/15 to-emerald-500/20 pointer-events-none"></div>
             
             <div class="relative">
               <div class="flex items-start gap-4">
@@ -346,37 +276,37 @@
                   src="https://placehold.co/160x160/111827/38BDF8?text=MAL"
                   onerror="this.src='https://placehold.co/160x160/111827/38BDF8?text=MAL'"
                   alt="Avatar MyAnimeList"
-                  class="w-20 h-20 rounded-2xl object-cover border-2 border-sky-400/40 shadow-lg bg-slate-900 shrink-0"
+                  class="w-20 h-20 rounded-2xl object-cover border-2 border-sky-400/50 shadow-md bg-slate-900 shrink-0"
                 />
                 <div class="min-w-0 flex-1 pt-1">
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center flex-wrap gap-2">
                     <h2 id="profile-username" class="text-xl font-bold text-white truncate">Utilisateur</h2>
-                    <span id="profile-gender" class="hidden text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700"></span>
+                    <span id="profile-gender" class="hidden text-xs px-2 py-0.5 rounded-md bg-base-elevated text-slate-200 border border-base-border"></span>
                   </div>
-                  <p id="profile-location" class="text-xs text-slate-400 mt-1 flex items-center gap-1.5 truncate">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                  <p id="profile-location" class="text-xs text-slate-300 mt-1.5 flex items-center gap-1.5 truncate">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
                     <span>Non renseignée</span>
                   </p>
                 </div>
               </div>
 
-              <!-- Dates clés -->
-              <div class="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-app-border text-xs">
-                <div class="bg-[#0B0F19] rounded-xl p-3 border border-app-border">
-                  <span class="text-slate-400 block">Inscription</span>
-                  <span id="profile-joined" class="text-slate-100 font-semibold mt-0.5 block">—</span>
+              <!-- Informations de dates -->
+              <div class="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-base-border text-xs">
+                <div class="bg-base-bg rounded-xl p-3 border border-base-border">
+                  <span class="text-slate-400 block">Membre depuis</span>
+                  <span id="profile-joined" class="text-white font-semibold mt-1 block">—</span>
                 </div>
-                <div class="bg-[#0B0F19] rounded-xl p-3 border border-app-border">
-                  <span class="text-slate-400 block">Dernière connexion</span>
-                  <span id="profile-last-online" class="text-slate-100 font-semibold mt-0.5 block">—</span>
+                <div class="bg-base-bg rounded-xl p-3 border border-base-border">
+                  <span class="text-slate-400 block">Dernière activité</span>
+                  <span id="profile-last-online" class="text-white font-semibold mt-1 block">—</span>
                 </div>
               </div>
 
-              <!-- Bio utilisateur -->
-              <p id="profile-about" class="hidden mt-3 text-xs text-slate-400 line-clamp-3 leading-relaxed bg-[#0B0F19]/60 p-3 rounded-xl border border-app-border/70"></p>
+              <!-- Biographie -->
+              <p id="profile-about" class="hidden mt-3.5 text-xs text-slate-200 line-clamp-3 leading-relaxed bg-base-bg p-3.5 rounded-xl border border-base-border"></p>
             </div>
 
-            <div class="relative mt-5 pt-4 border-t border-app-border">
+            <div class="relative mt-5 pt-4 border-t border-base-border">
               <a
                 id="profile-mal-link"
                 href="https://myanimelist.net"
@@ -384,14 +314,14 @@
                 rel="noopener noreferrer"
                 class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-xs font-semibold transition shadow-sm"
               >
-                <span>Ouvrir le profil sur MyAnimeList</span>
+                <span>Voir le profil officiel sur MyAnimeList</span>
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
               </a>
             </div>
           </div>
 
-          <!-- Carte Statistiques Anime / Manga -->
-          <div class="lg:col-span-8 rounded-2xl bg-app-card border border-app-border p-6 flex flex-col justify-between">
+          <!-- Carte Statistiques Anime & Manga -->
+          <div class="lg:col-span-8 rounded-2xl bg-base-surface border border-base-border p-6 flex flex-col justify-between">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
@@ -399,11 +329,11 @@
                     <i data-lucide="bar-chart-3" class="w-5 h-5 text-sky-400"></i>
                     Statistiques du Compte
                   </h3>
-                  <p class="text-xs text-slate-400 mt-0.5">Indicateurs clés et distribution par statut</p>
+                  <p class="text-xs text-slate-300 mt-0.5">Vue synthétique et répartition des statuts</p>
                 </div>
 
-                <!-- Switch Anime / Manga -->
-                <div class="inline-flex p-1 rounded-xl bg-[#0B0F19] border border-app-border">
+                <!-- Sélecteur Anime / Manga -->
+                <div class="inline-flex p-1 rounded-xl bg-base-bg border border-base-border">
                   <button
                     type="button"
                     id="stat-btn-anime"
@@ -416,90 +346,89 @@
                     type="button"
                     id="stat-btn-manga"
                     onclick="switchStatMedia('manga')"
-                    class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+                    class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
                   >
                     Manga
                   </button>
                 </div>
               </div>
 
-              <!-- 5 KPI Principaux -->
+              <!-- 5 KPI principaux -->
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-                <div class="bg-[#0B0F19] border border-app-border rounded-xl p-3.5">
-                  <span id="kpi-days-label" class="text-[11px] font-medium text-slate-400 block">Jours totaux</span>
+                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
+                  <span id="kpi-days-label" class="text-xs font-medium text-slate-300 block">Jours regardés</span>
                   <span id="kpi-days" class="text-xl font-extrabold text-white mt-1 block font-mono">0.0</span>
                 </div>
-                <div class="bg-[#0B0F19] border border-app-border rounded-xl p-3.5">
-                  <span class="text-[11px] font-medium text-slate-400 block">Note moyenne</span>
+                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
+                  <span class="text-xs font-medium text-slate-300 block">Note moyenne</span>
                   <div class="flex items-baseline gap-1 mt-1">
-                    <span id="kpi-mean" class="text-xl font-extrabold text-amber-400 font-mono">0.00</span>
-                    <span class="text-xs text-slate-500">/10</span>
+                    <span id="kpi-mean" class="text-xl font-extrabold text-amber-300 font-mono">0.00</span>
+                    <span class="text-xs text-slate-400">/10</span>
                   </div>
                 </div>
-                <div class="bg-[#0B0F19] border border-app-border rounded-xl p-3.5">
-                  <span class="text-[11px] font-medium text-slate-400 block">Nombre d'entrées</span>
-                  <span id="kpi-entries" class="text-xl font-extrabold text-sky-400 mt-1 block font-mono">0</span>
+                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
+                  <span class="text-xs font-medium text-slate-300 block">Entrées totales</span>
+                  <span id="kpi-entries" class="text-xl font-extrabold text-sky-300 mt-1 block font-mono">0</span>
                 </div>
-                <div class="bg-[#0B0F19] border border-app-border rounded-xl p-3.5">
-                  <span id="kpi-units-label" class="text-[11px] font-medium text-slate-400 block">Épisodes vus</span>
-                  <span id="kpi-units" class="text-xl font-extrabold text-indigo-400 mt-1 block font-mono">0</span>
+                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
+                  <span id="kpi-units-label" class="text-xs font-medium text-slate-300 block">Épisodes vus</span>
+                  <span id="kpi-units" class="text-xl font-extrabold text-indigo-300 mt-1 block font-mono">0</span>
                 </div>
-                <div class="col-span-2 sm:col-span-1 bg-[#0B0F19] border border-app-border rounded-xl p-3.5">
-                  <span id="kpi-rewatch-label" class="text-[11px] font-medium text-slate-400 block">Rewatchs</span>
-                  <span id="kpi-rewatch" class="text-xl font-extrabold text-emerald-400 mt-1 block font-mono">0</span>
+                <div class="col-span-2 sm:col-span-1 bg-base-bg border border-base-border rounded-xl p-3.5">
+                  <span id="kpi-rewatch-label" class="text-xs font-medium text-slate-300 block">Rewatchs</span>
+                  <span id="kpi-rewatch" class="text-xl font-extrabold text-emerald-300 mt-1 block font-mono">0</span>
                 </div>
               </div>
             </div>
 
-            <!-- Barre de progression segmentée interactive -->
+            <!-- Barre segmentée & Légende -->
             <div class="space-y-3">
               <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-slate-300">Répartition par statut</span>
-                <span id="stat-sum-badge" class="text-slate-400 font-mono">0 titres</span>
+                <span class="font-semibold text-slate-200">Répartition par statut</span>
+                <span id="stat-sum-badge" class="text-slate-300 font-mono">0 titres</span>
               </div>
 
-              <div class="w-full h-4 bg-[#0B0F19] rounded-full overflow-hidden flex p-0.5 border border-app-border">
-                <div id="seg-watching" style="width: 0%" class="bg-emerald-500 hover:brightness-110 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="En cours"></div>
-                <div id="seg-completed" style="width: 0%" class="bg-sky-500 hover:brightness-110 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Terminé"></div>
-                <div id="seg-onhold" style="width: 0%" class="bg-amber-500 hover:brightness-110 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="En pause"></div>
-                <div id="seg-dropped" style="width: 0%" class="bg-rose-500 hover:brightness-110 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Abandonné"></div>
-                <div id="seg-plan" style="width: 0%" class="bg-slate-500 hover:brightness-110 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Prévu"></div>
+              <div class="w-full h-4 bg-base-bg rounded-full overflow-hidden flex p-0.5 border border-base-border">
+                <div id="seg-watching" style="width: 0%" class="bg-emerald-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="En cours"></div>
+                <div id="seg-completed" style="width: 0%" class="bg-sky-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Terminé"></div>
+                <div id="seg-onhold" style="width: 0%" class="bg-amber-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="En pause"></div>
+                <div id="seg-dropped" style="width: 0%" class="bg-rose-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Abandonné"></div>
+                <div id="seg-plan" style="width: 0%" class="bg-slate-400 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Prévu"></div>
               </div>
 
-              <!-- Légende détaillée -->
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
-                <div class="flex items-center justify-between bg-[#0B0F19] px-3 py-2 rounded-xl border border-app-border">
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
+                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
                   <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-                    <span class="text-xs text-slate-300">En cours</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                    <span class="text-xs text-slate-200">En cours</span>
                   </div>
                   <span id="leg-watching" class="text-xs font-bold text-white font-mono">0</span>
                 </div>
-                <div class="flex items-center justify-between bg-[#0B0F19] px-3 py-2 rounded-xl border border-app-border">
+                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
                   <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
-                    <span class="text-xs text-slate-300">Terminé</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+                    <span class="text-xs text-slate-200">Terminé</span>
                   </div>
                   <span id="leg-completed" class="text-xs font-bold text-white font-mono">0</span>
                 </div>
-                <div class="flex items-center justify-between bg-[#0B0F19] px-3 py-2 rounded-xl border border-app-border">
+                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
                   <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-                    <span class="text-xs text-slate-300">En pause</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <span class="text-xs text-slate-200">En pause</span>
                   </div>
                   <span id="leg-onhold" class="text-xs font-bold text-white font-mono">0</span>
                 </div>
-                <div class="flex items-center justify-between bg-[#0B0F19] px-3 py-2 rounded-xl border border-app-border">
+                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
                   <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
-                    <span class="text-xs text-slate-300">Abandonné</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
+                    <span class="text-xs text-slate-200">Abandonné</span>
                   </div>
                   <span id="leg-dropped" class="text-xs font-bold text-white font-mono">0</span>
                 </div>
-                <div class="col-span-2 sm:col-span-1 flex items-center justify-between bg-[#0B0F19] px-3 py-2 rounded-xl border border-app-border">
+                <div class="col-span-2 sm:col-span-1 flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
                   <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
-                    <span class="text-xs text-slate-300">Prévu</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+                    <span class="text-xs text-slate-200">Prévu</span>
                   </div>
                   <span id="leg-plan" class="text-xs font-bold text-white font-mono">0</span>
                 </div>
@@ -509,23 +438,23 @@
         </div>
 
         <!-- Favoris (Animes, Mangas, Personnages) -->
-        <div class="rounded-2xl bg-app-card border border-app-border p-6 space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="rounded-2xl bg-base-surface border border-base-border p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="heart" class="w-5 h-5 text-rose-400"></i>
                 Favoris du Profil
               </h3>
-              <p class="text-xs text-slate-400 mt-0.5">Sélection d'animes, mangas et personnages mis en avant</p>
+              <p class="text-xs text-slate-300 mt-0.5">Sélection d'animes, mangas et personnages favoris</p>
             </div>
-            <div class="inline-flex p-1 rounded-xl bg-[#0B0F19] border border-app-border">
-              <button onclick="switchFavCategory('anime')" id="fav-tab-anime" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 transition cursor-pointer">
+            <div class="inline-flex p-1 rounded-xl bg-base-bg border border-base-border">
+              <button type="button" onclick="switchFavCategory('anime')" id="fav-tab-anime" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition cursor-pointer">
                 Animes (<span id="count-fav-anime">0</span>)
               </button>
-              <button onclick="switchFavCategory('manga')" id="fav-tab-manga" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
+              <button type="button" onclick="switchFavCategory('manga')" id="fav-tab-manga" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
                 Mangas (<span id="count-fav-manga">0</span>)
               </button>
-              <button onclick="switchFavCategory('characters')" id="fav-tab-characters" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
+              <button type="button" onclick="switchFavCategory('characters')" id="fav-tab-characters" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
                 Personnages (<span id="count-fav-characters">0</span>)
               </button>
             </div>
@@ -536,196 +465,135 @@
           </div>
         </div>
 
-        <!-- Historique & Mises à jour récentes -->
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- ONGLET 2 : ACTIVITÉ & MISES À JOUR RÉCENTES                     -->
+      <!-- =============================================================== -->
+      <section id="panel-updates" class="hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-8 rounded-2xl bg-app-card border border-app-border p-6 space-y-4">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="clock" class="w-5 h-5 text-emerald-400"></i>
-              Mises à jour récentes (Anime & Manga)
-            </h3>
-            <div id="recent-updates-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          
+          <!-- Dernières mises à jour Anime & Manga -->
+          <div class="lg:col-span-8 rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="clock" class="w-5 h-5 text-emerald-400"></i>
+                  Dernières Mises à Jour
+                </h3>
+                <p class="text-xs text-slate-300 mt-0.5">Titres récemment visionnés, lus ou notés sur le compte</p>
+              </div>
+              <div class="inline-flex p-1 rounded-xl bg-base-bg border border-base-border">
+                <button type="button" onclick="filterUpdates('all')" id="upd-filter-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition cursor-pointer">Tous</button>
+                <button type="button" onclick="filterUpdates('Anime')" id="upd-filter-Anime" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">Anime</button>
+                <button type="button" onclick="filterUpdates('Manga')" id="upd-filter-Manga" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">Manga</button>
+              </div>
+            </div>
+
+            <div id="recent-updates-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <!-- Injecté dynamiquement -->
             </div>
           </div>
 
-          <div class="lg:col-span-4 rounded-2xl bg-app-card border border-app-border p-6 space-y-4">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="history" class="w-5 h-5 text-sky-400"></i>
-              Journal d'activité
-            </h3>
-            <div id="recent-history-list" class="divide-y divide-app-border rounded-xl bg-[#0B0F19] border border-app-border overflow-hidden">
-              <!-- Injecté dynamiquement -->
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========================================================= -->
-      <!-- ONGLET DASHBOARD 2 : MA LISTE (ANIME / MANGA)             -->
-      <!-- ========================================================= -->
-      <section id="panel-mylist" class="hidden space-y-5">
-        
-        <!-- Guide si l'API Officielle MAL v2 n'est pas configurée -->
-        <div id="mylist-jikan-notice" class="rounded-2xl bg-gradient-to-r from-[#2E51A2]/25 via-sky-950/30 to-emerald-950/25 border border-sky-400/30 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="flex items-start gap-3.5">
-            <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-400 shrink-0">
-              <i data-lucide="key-round" class="w-5 h-5"></i>
-            </div>
+          <!-- Journal d'historique -->
+          <div class="lg:col-span-4 rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
             <div>
-              <h3 class="text-sm font-bold text-white">Accès complet via l'API Officielle MAL v2 & <code class="text-sky-400 font-mono">.env</code></h3>
-              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-                L'API publique Jikan v4 ne fournit que les 10 dernières mises à jour (affichées ci-dessous). Pour charger l'intégralité de votre bibliothèque (<code class="text-emerald-400 font-mono">@me/animelist</code> ou <code class="text-emerald-400 font-mono">{user}/animelist</code>), importez un fichier <code class="text-amber-300 font-mono">.env</code> contenant votre <code class="text-sky-300 font-mono">MAL_CLIENT_ID</code>.
-              </p>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-5 h-5 text-sky-400"></i>
+                Historique d'Épisodes & Chapitres
+              </h3>
+              <p class="text-xs text-slate-300 mt-0.5">Progression chronologique récente</p>
             </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="openEnvModal('editor')" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer">
-              Importer un .env
-            </button>
-            <button onclick="openEnvModal('proxy')" class="px-3.5 py-2 rounded-xl bg-app-card hover:bg-app-cardHover border border-app-border text-xs font-semibold text-slate-200 transition cursor-pointer">
-              Proxy Node.js
-            </button>
-          </div>
-        </div>
-
-        <!-- Barre d'outils : Type (Anime/Manga), Filtres Statut, Recherche locale, Tri -->
-        <div class="rounded-2xl bg-app-card border border-app-border p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <!-- Toggle Anime / Manga -->
-            <div class="inline-flex p-1 rounded-xl bg-[#0B0F19] border border-app-border mr-1">
-              <button onclick="switchMyListMedia('anime')" id="mylist-media-anime" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2E51A2] text-white transition cursor-pointer">
-                Animelist
-              </button>
-              <button onclick="switchMyListMedia('manga')" id="mylist-media-manga" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
-                Mangalist
-              </button>
-            </div>
-
-            <!-- Filtres Statuts -->
-            <div class="flex flex-wrap items-center gap-1.5" id="mylist-status-filters">
-              <button onclick="setMyListStatus('all')" data-status="all" class="ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition cursor-pointer">Tous</button>
-              <button onclick="setMyListStatus('watching')" data-status="watching" class="ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0F19] text-slate-400 hover:text-white border border-app-border transition cursor-pointer">En cours</button>
-              <button onclick="setMyListStatus('completed')" data-status="completed" class="ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0F19] text-slate-400 hover:text-white border border-app-border transition cursor-pointer">Terminé</button>
-              <button onclick="setMyListStatus('on_hold')" data-status="on_hold" class="ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0F19] text-slate-400 hover:text-white border border-app-border transition cursor-pointer">En pause</button>
-              <button onclick="setMyListStatus('dropped')" data-status="dropped" class="ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0F19] text-slate-400 hover:text-white border border-app-border transition cursor-pointer">Abandonné</button>
-              <button onclick="setMyListStatus('plan_to_watch')" data-status="plan_to_watch" class="ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0F19] text-slate-400 hover:text-white border border-app-border transition cursor-pointer">Prévu</button>
+            <div id="recent-history-list" class="divide-y divide-base-border rounded-xl bg-base-bg border border-base-border overflow-hidden">
+              <!-- Injecté dynamiquement -->
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
-            <div class="relative flex-1 sm:w-56">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input
-                type="text"
-                id="mylist-search"
-                oninput="renderMyListGrid()"
-                placeholder="Rechercher dans la liste..."
-                class="w-full pl-8 pr-3 py-1.5 bg-[#0B0F19] border border-app-border rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
-              />
-            </div>
-
-            <select
-              id="mylist-sort"
-              onchange="renderMyListGrid()"
-              class="px-3 py-1.5 bg-[#0B0F19] border border-app-border rounded-xl text-xs text-slate-200 focus:outline-none focus:border-sky-400 cursor-pointer"
-            >
-              <option value="score_desc">Tri : Note (10 → 0)</option>
-              <option value="score_asc">Tri : Note (0 → 10)</option>
-              <option value="title_asc">Tri : Titre (A → Z)</option>
-              <option value="progress_desc">Tri : Progression (%)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Grille de cartes de la bibliothèque -->
-        <div id="mylist-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          <!-- Injecté dynamiquement -->
         </div>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- ONGLET DASHBOARD 3 : EXPLORATEUR API & CONSOLE HTTP       -->
-      <!-- ========================================================= -->
-      <section id="panel-explorer" class="hidden space-y-6">
+      <!-- =============================================================== -->
+      <!-- ONGLET 3 : EXPLORATEUR API & CONSOLE HTTP                       -->
+      <!-- =============================================================== -->
+      <section id="panel-api" class="hidden space-y-6">
         
-        <!-- Testeur d'Endpoints Préconfigurés -->
-        <div class="rounded-2xl bg-app-card border border-app-border p-6 space-y-4">
+        <!-- Testeur d'Endpoints API Jikan v4 -->
+        <div class="rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="code-2" class="w-5 h-5 text-sky-400"></i>
-                Testeur d'Endpoints API (Injection automatique des clés <code class="text-emerald-400 font-mono">.env</code>)
+                Explorateur d'Endpoints API MyAnimeList (Jikan v4)
               </h3>
-              <p class="text-xs text-slate-400 mt-0.5">Testez les endpoints Jikan v4 et MyAnimeList v2 directement avec vos variables d'environnement actives.</p>
+              <p class="text-xs text-slate-300 mt-0.5">Interrogez directement l'API REST publique sans clé et inspectez la réponse JSON.</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button onclick="applyExplorerPreset('profile')" class="px-2.5 py-1.5 rounded-xl bg-[#0B0F19] hover:bg-slate-800 border border-app-border text-[11px] font-mono text-sky-400 transition cursor-pointer">Profil (Jikan)</button>
-              <button onclick="applyExplorerPreset('stats')" class="px-2.5 py-1.5 rounded-xl bg-[#0B0F19] hover:bg-slate-800 border border-app-border text-[11px] font-mono text-sky-400 transition cursor-pointer">Stats (Jikan)</button>
-              <button onclick="applyExplorerPreset('favorites')" class="px-2.5 py-1.5 rounded-xl bg-[#0B0F19] hover:bg-slate-800 border border-app-border text-[11px] font-mono text-sky-400 transition cursor-pointer">Favoris (Jikan)</button>
-              <button onclick="applyExplorerPreset('mal_list')" class="px-2.5 py-1.5 rounded-xl bg-[#0B0F19] hover:bg-slate-800 border border-app-border text-[11px] font-mono text-emerald-400 transition cursor-pointer">Liste Officielle v2</button>
-              <button onclick="applyExplorerPreset('mal_search')" class="px-2.5 py-1.5 rounded-xl bg-[#0B0F19] hover:bg-slate-800 border border-app-border text-[11px] font-mono text-emerald-400 transition cursor-pointer">Recherche Anime v2</button>
+              <button type="button" onclick="applyApiPreset('full')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-sky-300 transition cursor-pointer">Profil complet</button>
+              <button type="button" onclick="applyApiPreset('statistics')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-sky-300 transition cursor-pointer">Statistiques</button>
+              <button type="button" onclick="applyApiPreset('favorites')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-sky-300 transition cursor-pointer">Favoris</button>
+              <button type="button" onclick="applyApiPreset('history')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-emerald-300 transition cursor-pointer">Historique</button>
+              <button type="button" onclick="applyApiPreset('top')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-amber-300 transition cursor-pointer">Top Animes</button>
             </div>
           </div>
 
           <!-- Barre de requête GET -->
           <div class="flex flex-col sm:flex-row gap-2.5">
-            <div class="flex items-center bg-[#0B0F19] border border-app-border rounded-xl px-3.5 py-2.5 flex-1">
-              <span class="text-xs font-bold text-emerald-400 font-mono mr-3">GET</span>
+            <div class="flex items-center bg-base-bg border border-base-border rounded-xl px-3.5 py-2.5 flex-1">
+              <span class="text-xs font-bold text-emerald-300 font-mono mr-3">GET</span>
               <input
                 type="text"
                 id="explorer-url"
                 value="https://api.jikan.moe/v4/users/Xinil/full"
-                class="w-full bg-transparent text-xs font-mono text-slate-100 focus:outline-none"
+                aria-label="URL de la requête API"
+                class="w-full bg-transparent text-xs sm:text-sm font-mono text-white focus:outline-none"
               />
             </div>
             <button
               type="button"
               onclick="runExplorerRequest()"
               id="explorer-run-btn"
-              class="px-5 py-2.5 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-xs font-semibold transition inline-flex items-center justify-center gap-2 cursor-pointer"
+              class="px-5 py-2.5 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <i data-lucide="play" class="w-4 h-4"></i>
               <span>Exécuter</span>
             </button>
           </div>
 
-          <!-- Visionneuse JSON formatée -->
-          <div class="space-y-2">
+          <!-- Visionneuse JSON -->
+          <div class="space-y-2.5">
             <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3 text-xs font-mono">
-                <span class="text-slate-400">Statut : <strong id="explorer-status-badge" class="text-emerald-400">200 OK</strong></span>
-                <span class="text-slate-400">Latence : <strong id="explorer-latency-badge" class="text-sky-400">— ms</strong></span>
+              <div class="flex items-center gap-4 text-xs font-mono">
+                <span class="text-slate-300">Statut : <strong id="explorer-status-badge" class="text-emerald-300">200 OK</strong></span>
+                <span class="text-slate-300">Latence : <strong id="explorer-latency-badge" class="text-sky-300">— ms</strong></span>
               </div>
               <button
                 type="button"
-                onclick="copyText(JSON.stringify(state.lastExplorerData, null, 2), 'Réponse JSON copiée !')"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer"
+                onclick="copyJsonPayload()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-base-elevated hover:bg-slate-700 border border-base-border text-xs font-semibold text-white transition cursor-pointer"
               >
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 <span>Copier JSON</span>
               </button>
             </div>
-            <div class="rounded-xl bg-[#070A12] border border-app-border p-4 overflow-auto max-h-96">
-              <pre id="explorer-json-viewer" class="text-xs font-mono leading-relaxed text-slate-300 whitespace-pre-wrap break-words">{}</pre>
+            <div class="rounded-xl bg-[#060911] border border-base-border p-4 overflow-auto max-h-96">
+              <pre id="explorer-json-viewer" class="text-xs font-mono leading-relaxed text-slate-100 whitespace-pre-wrap break-words">{}</pre>
             </div>
           </div>
         </div>
 
-        <!-- Console des requêtes HTTP en direct -->
-        <div class="rounded-2xl bg-app-card border border-app-border overflow-hidden">
-          <div class="px-6 py-4 bg-[#0E1422] border-b border-app-border flex items-center justify-between">
+        <!-- Journal des requêtes HTTP -->
+        <div class="rounded-2xl bg-base-surface border border-base-border overflow-hidden">
+          <div class="px-6 py-4 bg-base-elevated/60 border-b border-base-border flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <h3 class="text-sm font-bold text-white">Console des Requêtes HTTP en direct</h3>
-              <span class="text-xs text-slate-400 hidden sm:inline">(Secrets du .env automatiquement masqués)</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h3 class="text-sm font-bold text-white">Journal des Requêtes HTTP</h3>
             </div>
-            <button onclick="clearHttpLogs()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition cursor-pointer">
-              Vider le journal
+            <button type="button" onclick="clearHttpLogs()" class="px-3 py-1.5 rounded-lg bg-base-bg hover:bg-slate-800 border border-base-border text-xs font-medium text-slate-200 transition cursor-pointer">
+              Effacer
             </button>
           </div>
-
-          <div id="http-console-list" class="divide-y divide-app-border max-h-96 overflow-y-auto">
-            <div class="p-6 text-center text-xs text-slate-500">Aucune requête HTTP enregistrée pour le moment.</div>
+          <div id="http-console-list" class="divide-y divide-base-border max-h-80 overflow-y-auto">
+            <div class="p-6 text-center text-xs text-slate-400">Aucune requête enregistrée.</div>
           </div>
         </div>
 
@@ -733,315 +601,34 @@
     </div>
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- MODALE / TIROIR COMPLET : STUDIO .ENV (3 ONGLETS)                     -->
-  <!-- ===================================================================== -->
-  <div id="env-studio-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm">
-    <div class="w-full max-w-4xl rounded-2xl bg-app-card border border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-      
-      <!-- En-tête de la modale Studio .env -->
-      <div class="px-5 sm:px-6 py-4 bg-[#0D1322] border-b border-app-border flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
-            <i data-lucide="file-code-2" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-base sm:text-lg font-bold text-white">Studio .env — Gestionnaire d'Environnement</h2>
-              <span id="modal-env-status-pill" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                0 var active
-              </span>
-            </div>
-            <p class="text-xs text-slate-400">Importez, éditez, exportez votre fichier <code class="text-emerald-400 font-mono">.env</code> ou déployez un proxy local Node.js</p>
-          </div>
-        </div>
-        <button onclick="closeEnvModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <!-- Navigation 3 Onglets du Studio .env -->
-      <div class="px-5 sm:px-6 bg-[#0B0F19] border-b border-app-border flex items-center gap-1 sm:gap-2 overflow-x-auto shrink-0">
-        <button
-          type="button"
-          onclick="switchEnvModalTab('editor')"
-          id="env-tab-btn-editor"
-          class="env-modal-tab px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
-        >
-          <i data-lucide="file-input" class="w-4 h-4"></i>
-          <span>1. Importer & Éditer un .env</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="switchEnvModalTab('export')"
-          id="env-tab-btn-export"
-          class="env-modal-tab px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
-        >
-          <i data-lucide="download" class="w-4 h-4"></i>
-          <span>2. Exporter .env & .env.example</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="switchEnvModalTab('proxy')"
-          id="env-tab-btn-proxy"
-          class="env-modal-tab px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
-        >
-          <i data-lucide="server" class="w-4 h-4"></i>
-          <span>3. Serveur Proxy Local Node.js (dotenv)</span>
-        </button>
-      </div>
-
-      <!-- Contenu scrollable des onglets Studio .env -->
-      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
-
-        <!-- ======================================================= -->
-        <!-- ONGLET 1 : IMPORTER & ÉDITER UN .ENV                    -->
-        <!-- ======================================================= -->
-        <div id="env-panel-editor" class="space-y-5">
-          
-          <!-- Zone Drag & Drop + Bouton d'import fichier local -->
-          <div
-            id="env-dropzone"
-            ondragover="handleEnvDragOver(event)"
-            ondragleave="handleEnvDragLeave(event)"
-            ondrop="handleEnvDrop(event)"
-            class="rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400/70 bg-[#0B0F19]/80 p-5 text-center transition flex flex-col sm:flex-row items-center justify-between gap-4"
-          >
-            <div class="flex items-center gap-3.5 text-left">
-              <div class="p-3 rounded-xl bg-sky-500/10 text-sky-400 shrink-0">
-                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-white">Glissez-déposez votre fichier <code class="text-emerald-400 font-mono">.env</code> ici</p>
-                <p class="text-xs text-slate-400 mt-0.5">Supporte <code class="text-slate-300">.env</code>, <code class="text-slate-300">.env.local</code>, <code class="text-slate-300">.env.development</code> — Lecture 100% locale dans votre navigateur</p>
-              </div>
-            </div>
-            <label class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white cursor-pointer transition whitespace-nowrap inline-flex items-center gap-2">
-              <i data-lucide="folder-open" class="w-4 h-4 text-sky-400"></i>
-              <span>Choisir un fichier</span>
-              <input type="file" id="env-file-input" accept=".env,.env.local,.env.development,.txt,*" onchange="handleEnvFileSelect(event)" class="hidden" />
-            </label>
-          </div>
-
-          <!-- Barre d'actions de l'éditeur -->
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
-              <i data-lucide="terminal-square" class="w-4 h-4 text-emerald-400"></i>
-              Éditeur de variables d'environnement
-            </span>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="loadEnvTemplate()" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-semibold transition cursor-pointer">
-                Charger un modèle .env
-              </button>
-              <button type="button" onclick="clearEnvEditor()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer">
-                Vider
-              </button>
-              <button type="button" onclick="applyEnvFromEditor()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-950/50 transition inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                <span>Appliquer le .env</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Éditeur de code .env avec numérotation des lignes -->
-          <div class="env-editor-wrap h-48">
-            <div id="env-line-numbers" class="env-line-numbers">1</div>
-            <textarea
-              id="env-raw-textarea"
-              oninput="onEnvEditorInput()"
-              onscroll="syncEnvScroll()"
-              spellcheck="false"
-              placeholder="# Collez ou éditez vos variables ici :&#10;MAL_USERNAME=Xinil&#10;MAL_CLIENT_ID=votre_client_id_officiel&#10;MAL_API_MODE=official"
-              class="env-textarea"
-            ></textarea>
-          </div>
-
-          <!-- Option de persistance locale sécurisée -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0B0F19] border border-app-border">
-            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-              <input type="checkbox" id="env-persist-checkbox" onchange="togglePersistOption()" class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500" />
-              <span class="text-xs font-medium text-slate-200">Mémoriser dans <code class="text-sky-400 font-mono">localStorage</code></span>
-            </label>
-            <span class="text-[11px] text-slate-400 flex items-center gap-1.5">
-              <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-              Désactivé par défaut pour protéger vos tokens secrets en mémoire vive uniquement.
-            </span>
-          </div>
-
-          <!-- Tableau récapitulatif en temps réel des variables détectées -->
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Variables détectées en temps réel</h4>
-              <span id="detected-vars-count" class="text-xs font-mono text-emerald-400">0 variable</span>
-            </div>
-            <div class="rounded-xl border border-app-border overflow-hidden bg-[#0B0F19]">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-app-border bg-slate-900/60 text-[11px] uppercase text-slate-400">
-                    <th class="py-2.5 px-3.5 font-semibold">Clé / Variable</th>
-                    <th class="py-2.5 px-3.5 font-semibold">Rôle reconnu</th>
-                    <th class="py-2.5 px-3.5 font-semibold">Valeur</th>
-                    <th class="py-2.5 px-3.5 text-right font-semibold">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="env-detected-tbody" class="divide-y divide-app-border text-xs">
-                  <tr>
-                    <td colspan="4" class="py-6 text-center text-slate-500">Aucune variable définie. Chargez un modèle ou importez un fichier .env.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- ======================================================= -->
-        <!-- ONGLET 2 : EXPORTER .ENV & .ENV.EXAMPLE                 -->
-        <!-- ======================================================= -->
-        <div id="env-panel-export" class="hidden space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-bold text-white">Générateur de fichiers <code class="text-emerald-400 font-mono">.env</code> et <code class="text-sky-400 font-mono">.env.example</code></h3>
-              <p class="text-xs text-slate-400 mt-0.5">Exportez votre configuration active ou partagez un modèle anonymisé prêt pour Git.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="downloadEnvFile(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                <span>Télécharger .env</span>
-              </button>
-              <button type="button" onclick="downloadEnvFile(true)" class="px-3.5 py-2 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="file-badge" class="w-3.5 h-3.5"></i>
-                <span>Télécharger .env.example</span>
-              </button>
-              <button type="button" onclick="copyText(document.getElementById('env-export-preview').textContent, 'Contenu .env copié !')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span>Copier</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="rounded-xl bg-[#070A12] border border-app-border p-4 overflow-x-auto">
-            <pre id="env-export-preview" class="text-xs font-mono leading-relaxed text-emerald-300"></pre>
-          </div>
-        </div>
-
-        <!-- ======================================================= -->
-        <!-- ONGLET 3 : SERVEUR PROXY LOCAL NODE.JS (DOTENV)         -->
-        <!-- ======================================================= -->
-        <div id="env-panel-proxy" class="hidden space-y-5">
-          <div class="rounded-2xl bg-emerald-950/20 border border-emerald-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <h3 class="text-sm font-bold text-emerald-300 flex items-center gap-2">
-                <i data-lucide="shield-check" class="w-4 h-4"></i>
-                Architecture recommandée : Proxy local Node.js avec <code class="font-mono">dotenv</code>
-              </h3>
-              <p class="text-xs text-slate-300 leading-relaxed">
-                Placez ces deux fichiers à côté de votre <code class="text-emerald-400 font-mono">.env</code> et lancez <code class="bg-black/50 px-1.5 py-0.5 rounded font-mono text-sky-300">npm install && node server.js</code>. Vos clés API restent 100% côté serveur et le blocage CORS disparaît.
-              </p>
-            </div>
-            <button
-              type="button"
-              onclick="connectToLocalNodeProxy()"
-              class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg transition whitespace-nowrap inline-flex items-center gap-2 cursor-pointer shrink-0"
-            >
-              <i data-lucide="plug-zap" class="w-4 h-4"></i>
-              <span>Connecter au proxy local (http://localhost:3001/api/mal)</span>
-            </button>
-          </div>
-
-          <!-- Bloc package.json -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-bold text-sky-400">package.json</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="downloadCustomFile('package.json', getPackageJsonCode(), 'application/json')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition inline-flex items-center gap-1.5 cursor-pointer">
-                  <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
-                  <span>Télécharger package.json</span>
-                </button>
-              </div>
-            </div>
-            <pre id="code-package-json" class="rounded-xl bg-[#070A12] border border-app-border p-3.5 text-xs font-mono text-slate-300 overflow-x-auto"></pre>
-          </div>
-
-          <!-- Bloc server.js -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-bold text-emerald-400">server.js (Express + dotenv + cors)</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="downloadCustomFile('server.js', getServerJsCode(), 'text/javascript')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition inline-flex items-center gap-1.5 cursor-pointer">
-                  <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
-                  <span>Télécharger server.js</span>
-                </button>
-              </div>
-            </div>
-            <pre id="code-server-js" class="rounded-xl bg-[#070A12] border border-app-border p-3.5 text-xs font-mono text-slate-300 overflow-x-auto max-h-72"></pre>
-          </div>
-        </div>
-
-      </div>
+  <!-- Pied de page simple -->
+  <footer class="border-t border-base-border py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>MAL Dashboard v0.3 — Déployable directement sur GitHub Pages</span>
+      <span>Propulsé par l'API publique Jikan v4 (MyAnimeList)</span>
     </div>
-  </div>
+  </footer>
 
-  <!-- ===================================================================== -->
-  <!-- LOGIQUE JAVASCRIPT COMPLÈTE                                           -->
-  <!-- ===================================================================== -->
+  <!-- Script Application -->
   <script>
-    /**
-     * État global de l'application
-     */
     const state = {
       username: 'Xinil',
-      
-      // Configuration extraite du .env
-      envRaw: '',
-      envVars: {}, // Dictionnaire brut { KEY: VALUE }
-      envConfig: {
-        username: '',
-        clientId: '',
-        clientSecret: '',
-        accessToken: '',
-        refreshToken: '',
-        apiMode: 'auto', // 'auto' | 'public' | 'official'
-        corsProxy: '',
-        localProxyUrl: ''
-      },
-      persistEnv: false,
-      revealedSecrets: {},
-
-      // Mode API effectif ('public' = Jikan v4, 'official' = MAL API v2)
-      effectiveMode: 'public',
-
-      // Données MyAnimeList chargées
       profile: null,
       statistics: { anime: {}, manga: {} },
       favorites: { anime: [], manga: [], characters: [] },
       updates: { anime: [], manga: [] },
       history: [],
-      officialAnimeList: [],
-      officialMangaList: [],
-
-      // États UI
-      activeTab: 'overview', // 'overview' | 'mylist' | 'explorer'
-      statMedia: 'anime',    // 'anime' | 'manga'
-      favCategory: 'anime',  // 'anime' | 'manga' | 'characters'
-      myListMedia: 'anime',  // 'anime' | 'manga'
-      myListStatus: 'all',
-
-      // Logs HTTP & Explorateur
+      activeTab: 'overview',
+      statMedia: 'anime',
+      favCategory: 'anime',
+      updatesFilter: 'all',
       httpLogs: [],
       lastExplorerData: {}
     };
 
-    /**
-     * Initialisation au chargement du DOM
-     */
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      initProxyCodeBlocks();
-      restorePersistedEnv();
 
-      // Soumission formulaire recherche profil
       document.getElementById('search-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const val = document.getElementById('username-input').value.trim();
@@ -1051,584 +638,39 @@
         }
       });
 
-      // Déterminer le pseudo initial (depuis .env si défini, sinon Xinil)
-      if (state.envConfig.username) {
-        state.username = state.envConfig.username;
-        document.getElementById('username-input').value = state.username;
-      }
-
       fetchUserDashboard(state.username);
     });
 
-    /**
-     * =========================================================================
-     * 1. PARSEUR & GESTIONNAIRE COMPLET DE FICHIER .ENV
-     * =========================================================================
-     */
-
-    /**
-     * Parse un contenu texte .env de manière robuste :
-     * - Ignore les lignes vides et commentaires (#)
-     * - Supporte `export KEY=VALUE`
-     * - Gère les guillemets simples `'...'`, doubles `"..."` et commentaires inline hors guillemets
-     */
-    function parseDotEnv(rawText) {
-      const result = {};
-      if (!rawText) return result;
-
-      const lines = rawText.split(/\r?\n/);
-      for (let line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) continue;
-
-        // Retirer un éventuel préfixe "export "
-        const cleanLine = trimmed.replace(/^export\s+/, '');
-        const eqIdx = cleanLine.indexOf('=');
-        if (eqIdx === -1) continue;
-
-        const key = cleanLine.slice(0, eqIdx).trim();
-        if (!key || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
-
-        let val = cleanLine.slice(eqIdx + 1).trim();
-
-        // Gestion des valeurs entre guillemets doubles ou simples
-        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-          val = val.slice(1, -1);
-        } else {
-          // Supprimer un commentaire en fin de ligne s'il est précédé d'un espace
-          const commentIdx = val.indexOf(' #');
-          if (commentIdx !== -1) {
-            val = val.slice(0, commentIdx).trim();
-          }
-        }
-
-        result[key] = val;
-      }
-      return result;
+    function loadQuickUser(username) {
+      state.username = username;
+      document.getElementById('username-input').value = username;
+      fetchUserDashboard(username);
     }
 
     /**
-     * Mappe les variantes de variables d'environnement reconnues vers state.envConfig
+     * Requête HTTP avec suivi de latence et journalisation
      */
-    function mapEnvVarsToConfig(vars) {
-      const pick = (...keys) => {
-        for (const k of keys) {
-          if (vars[k] !== undefined && vars[k] !== '') return vars[k];
-        }
-        return '';
-      };
-
-      const cfg = {
-        username: pick('MAL_USERNAME', 'VITE_MAL_USERNAME', 'NEXT_PUBLIC_MAL_USERNAME'),
-        clientId: pick('MAL_CLIENT_ID', 'VITE_MAL_CLIENT_ID', 'NEXT_PUBLIC_MAL_CLIENT_ID', 'X_MAL_CLIENT_ID'),
-        clientSecret: pick('MAL_CLIENT_SECRET', 'VITE_MAL_CLIENT_SECRET'),
-        accessToken: pick('MAL_ACCESS_TOKEN', 'MAL_BEARER_TOKEN', 'VITE_MAL_ACCESS_TOKEN'),
-        refreshToken: pick('MAL_REFRESH_TOKEN', 'VITE_MAL_REFRESH_TOKEN'),
-        apiMode: (pick('MAL_API_MODE', 'VITE_MAL_API_MODE') || 'auto').toLowerCase(),
-        corsProxy: pick('CORS_PROXY', 'VITE_CORS_PROXY'),
-        localProxyUrl: pick('LOCAL_PROXY_URL', 'VITE_LOCAL_PROXY_URL')
-      };
-
-      state.envVars = vars;
-      state.envConfig = cfg;
-
-      // Déterminer le mode API effectif
-      if (cfg.apiMode === 'public' || cfg.apiMode === 'jikan') {
-        state.effectiveMode = 'public';
-      } else if (cfg.apiMode === 'official' || cfg.apiMode === 'mal' || cfg.apiMode === 'v2') {
-        state.effectiveMode = 'official';
-      } else {
-        // Mode auto : bascule en officiel dès qu'un Client ID, Access Token ou Local Proxy est fourni
-        state.effectiveMode = (cfg.clientId || cfg.accessToken || cfg.localProxyUrl) ? 'official' : 'public';
-      }
-
-      updateEnvAndApiBadges();
-    }
-
-    /**
-     * Met à jour les badges d'état dans la barre de navigation et la modale
-     */
-    function updateEnvAndApiBadges() {
-      const count = Object.keys(state.envVars).length;
-      const badgeDesktop = document.getElementById('env-badge-desktop');
-      const badgeMobile = document.getElementById('env-badge-mobile');
-      const modalPill = document.getElementById('modal-env-status-pill');
-      const apiBadge = document.getElementById('header-api-badge');
-
-      const labelText = count > 0
-        ? `.env : ${count} var${count > 1 ? 's' : ''} active${count > 1 ? 's' : ''}`
-        : 'Configurer .env';
-
-      document.querySelectorAll('.env-badge-text').forEach(el => el.textContent = labelText);
-      modalPill.textContent = `${count} var${count > 1 ? 's' : ''} active${count > 1 ? 's' : ''}`;
-
-      if (count > 0) {
-        badgeDesktop.className = 'hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold transition cursor-pointer shadow-sm';
-        badgeMobile.className = 'lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold transition cursor-pointer';
-        modalPill.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-      } else {
-        badgeDesktop.className = 'hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold transition cursor-pointer shadow-sm';
-        badgeMobile.className = 'lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold transition cursor-pointer';
-        modalPill.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-      }
-
-      if (state.effectiveMode === 'official') {
-        const viaLocal = state.envConfig.localProxyUrl ? ' (Proxy Local)' : '';
-        apiBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-        apiBadge.textContent = `MAL API v2${viaLocal}`;
-      } else {
-        apiBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/25';
-        apiBadge.textContent = 'Jikan v4 (Public)';
-      }
-    }
-
-    /**
-     * Gestion Drag & Drop et sélection de fichier .env local
-     */
-    function handleEnvDragOver(e) {
-      e.preventDefault();
-      document.getElementById('env-dropzone').classList.add('border-sky-400', 'bg-sky-950/20');
-    }
-
-    function handleEnvDragLeave(e) {
-      e.preventDefault();
-      document.getElementById('env-dropzone').classList.remove('border-sky-400', 'bg-sky-950/20');
-    }
-
-    function handleEnvDrop(e) {
-      e.preventDefault();
-      handleEnvDragLeave(e);
-      const file = e.dataTransfer?.files?.[0];
-      if (file) readEnvFileObject(file);
-    }
-
-    function handleEnvFileSelect(e) {
-      const file = e.target?.files?.[0];
-      if (file) readEnvFileObject(file);
-      e.target.value = '';
-    }
-
-    function readEnvFileObject(file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const content = ev.target?.result || '';
-        document.getElementById('env-raw-textarea').value = content;
-        onEnvEditorInput();
-        applyEnvFromEditor();
-        showToast(`Fichier « ${file.name} » importé et appliqué`, 'success');
-      };
-      reader.onerror = () => {
-        showToast('Impossible de lire le fichier sélectionné', 'error');
-      };
-      reader.readAsText(file);
-    }
-
-    /**
-     * Éditeur interactif .env : numérotation des lignes & parsing live
-     */
-    function onEnvEditorInput() {
-      const textarea = document.getElementById('env-raw-textarea');
-      const linesCount = Math.max(1, textarea.value.split(/\r?\n/).length);
-      const lineNumsEl = document.getElementById('env-line-numbers');
-      lineNumsEl.innerHTML = Array.from({ length: linesCount }, (_, i) => i + 1).join('<br>');
-
-      const parsed = parseDotEnv(textarea.value);
-      renderDetectedVarsTable(parsed);
-      refreshExportPreview(parsed);
-    }
-
-    function syncEnvScroll() {
-      const textarea = document.getElementById('env-raw-textarea');
-      document.getElementById('env-line-numbers').scrollTop = textarea.scrollTop;
-    }
-
-    function loadEnvTemplate() {
-      const template = [
-        '# Configuration MyAnimeList — MAL Dashboard',
-        'MAL_USERNAME=Xinil',
-        'MAL_API_MODE=official',
-        '',
-        '# Identifiants OAuth2 (https://myanimelist.net/apiconfig)',
-        'MAL_CLIENT_ID=6114d00ca681b7701d1e15fe11a4987e',
-        'MAL_CLIENT_SECRET=',
-        'MAL_ACCESS_TOKEN=',
-        'MAL_REFRESH_TOKEN=',
-        '',
-        '# Proxy CORS navigateur ou serveur local Node.js (onglet 3)',
-        'CORS_PROXY=https://corsproxy.io/?',
-        'LOCAL_PROXY_URL='
-      ].join('\n');
-
-      document.getElementById('env-raw-textarea').value = template;
-      onEnvEditorInput();
-      showToast('Modèle .env chargé dans l’éditeur', 'info');
-    }
-
-    function clearEnvEditor() {
-      document.getElementById('env-raw-textarea').value = '';
-      onEnvEditorInput();
-      applyEnvFromEditor();
-      showToast('Variables .env effacées', 'info');
-    }
-
-    function applyEnvFromEditor() {
-      const raw = document.getElementById('env-raw-textarea').value;
-      state.envRaw = raw;
-      const parsed = parseDotEnv(raw);
-      mapEnvVarsToConfig(parsed);
-      renderDetectedVarsTable(parsed);
-      refreshExportPreview(parsed);
-      saveEnvIfPersisted();
-
-      // Si un username est précisé dans le .env, mettre à jour la barre de recherche
-      if (state.envConfig.username) {
-        state.username = state.envConfig.username;
-        document.getElementById('username-input').value = state.username;
-      }
-
-      closeEnvModal();
-      showToast(`Configuration .env appliquée (${Object.keys(parsed).length} variables)`, 'success');
-      fetchUserDashboard(state.username);
-    }
-
-    /**
-     * Tableau récapitulatif en temps réel des variables détectées avec masquage sécurisé
-     */
-    function renderDetectedVarsTable(vars) {
-      const tbody = document.getElementById('env-detected-tbody');
-      const countEl = document.getElementById('detected-vars-count');
-      const keys = Object.keys(vars);
-
-      countEl.textContent = `${keys.length} variable${keys.length > 1 ? 's' : ''}`;
-
-      if (keys.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500">Aucune variable définie. Chargez un modèle ou importez un fichier .env.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = keys.map(key => {
-        const val = vars[key];
-        const isSecret = /SECRET|TOKEN|CLIENT_ID|KEY|PASSWORD/i.test(key) && val.length > 0;
-        const isRevealed = !!state.revealedSecrets[key];
-        const displayVal = !val
-          ? '<span class="text-slate-600 italic">(vide)</span>'
-          : (isSecret && !isRevealed)
-            ? `<span class="font-mono text-amber-300/90">${maskSecret(val)}</span>`
-            : `<span class="font-mono text-emerald-300 break-all">${escapeHtml(val)}</span>`;
-
-        const roleBadge = identifyEnvRole(key);
-
-        return `
-          <tr class="hover:bg-slate-900/40">
-            <td class="py-2.5 px-3.5 font-mono font-semibold text-sky-300">${escapeHtml(key)}</td>
-            <td class="py-2.5 px-3.5">${roleBadge}</td>
-            <td class="py-2.5 px-3.5">${displayVal}</td>
-            <td class="py-2.5 px-3.5 text-right">
-              ${isSecret ? `
-                <button type="button" onclick="toggleRevealSecret('${escapeHtml(key)}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer" title="${isRevealed ? 'Masquer' : 'Afficher'}">
-                  <i data-lucide="${isRevealed ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
-                </button>
-              ` : '<span class="text-slate-600 text-[11px]">Public</span>'}
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      lucide.createIcons();
-    }
-
-    function identifyEnvRole(key) {
-      if (/USERNAME/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-medium">Pseudo MAL</span>';
-      if (/CLIENT_ID/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-medium">Clé App MAL v2</span>';
-      if (/SECRET/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-medium">Secret OAuth2</span>';
-      if (/ACCESS_TOKEN|BEARER/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 text-[10px] font-medium">Token Bearer</span>';
-      if (/REFRESH_TOKEN/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 text-[10px] font-medium">Refresh Token</span>';
-      if (/LOCAL_PROXY/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-medium">Serveur Node.js</span>';
-      if (/CORS_PROXY/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-medium">Relais CORS</span>';
-      if (/API_MODE/i.test(key)) return '<span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-medium">Mode API</span>';
-      return '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">Variable perso</span>';
-    }
-
-    function toggleRevealSecret(key) {
-      state.revealedSecrets[key] = !state.revealedSecrets[key];
-      const parsed = parseDotEnv(document.getElementById('env-raw-textarea').value);
-      renderDetectedVarsTable(parsed);
-    }
-
-    /**
-     * Persistance optionnelle dans localStorage (désactivée par défaut)
-     */
-    function togglePersistOption() {
-      state.persistEnv = document.getElementById('env-persist-checkbox').checked;
-      saveEnvIfPersisted();
-    }
-
-    function saveEnvIfPersisted() {
-      if (state.persistEnv) {
-        localStorage.setItem('mal_dashboard_env_store', JSON.stringify({
-          persist: true,
-          envRaw: state.envRaw
-        }));
-      } else {
-        localStorage.removeItem('mal_dashboard_env_store');
-      }
-    }
-
-    function restorePersistedEnv() {
-      try {
-        const saved = JSON.parse(localStorage.getItem('mal_dashboard_env_store') || 'null');
-        if (saved && saved.persist && saved.envRaw) {
-          state.persistEnv = true;
-          state.envRaw = saved.envRaw;
-          document.getElementById('env-persist-checkbox').checked = true;
-          document.getElementById('env-raw-textarea').value = saved.envRaw;
-          const parsed = parseDotEnv(saved.envRaw);
-          mapEnvVarsToConfig(parsed);
-          renderDetectedVarsTable(parsed);
-          refreshExportPreview(parsed);
-        } else {
-          onEnvEditorInput();
-        }
-      } catch {
-        onEnvEditorInput();
-      }
-    }
-
-    /**
-     * =========================================================================
-     * 2. EXPORT .ENV & .ENV.EXAMPLE + SERVEUR PROXY LOCAL NODE.JS
-     * =========================================================================
-     */
-    function generateDotEnvContent(vars, isExample = false) {
-      const v = vars || state.envVars;
-      const u = v.MAL_USERNAME || v.VITE_MAL_USERNAME || state.username || 'Xinil';
-      const mode = v.MAL_API_MODE || state.effectiveMode;
-      const cid = isExample ? 'votre_client_id_myanimelist' : (v.MAL_CLIENT_ID || v.VITE_MAL_CLIENT_ID || '');
-      const csec = isExample ? 'votre_client_secret_optionnel' : (v.MAL_CLIENT_SECRET || '');
-      const atok = isExample ? 'votre_access_token_oauth2' : (v.MAL_ACCESS_TOKEN || v.MAL_BEARER_TOKEN || '');
-      const rtok = isExample ? 'votre_refresh_token_oauth2' : (v.MAL_REFRESH_TOKEN || '');
-      const cors = isExample ? 'https://corsproxy.io/?' : (v.CORS_PROXY || v.VITE_CORS_PROXY || '');
-      const lproxy = isExample ? 'http://localhost:3001/api/mal' : (v.LOCAL_PROXY_URL || '');
-
-      return [
-        `# Fichier ${isExample ? '.env.example' : '.env'} généré par MAL Dashboard`,
-        `MAL_USERNAME=${u}`,
-        `MAL_API_MODE=${mode}`,
-        ``,
-        `# Identifiants API Officielle MyAnimeList v2 (https://myanimelist.net/apiconfig)`,
-        `MAL_CLIENT_ID=${cid}`,
-        `MAL_CLIENT_SECRET=${csec}`,
-        `MAL_ACCESS_TOKEN=${atok}`,
-        `MAL_REFRESH_TOKEN=${rtok}`,
-        ``,
-        `# Configuration Réseau / Proxy CORS`,
-        `CORS_PROXY=${cors}`,
-        `LOCAL_PROXY_URL=${lproxy}`
-      ].join('\n');
-    }
-
-    function refreshExportPreview(vars) {
-      document.getElementById('env-export-preview').textContent = generateDotEnvContent(vars, false);
-    }
-
-    function downloadEnvFile(isExample) {
-      const content = generateDotEnvContent(state.envVars, isExample);
-      const filename = isExample ? '.env.example' : '.env';
-      downloadCustomFile(filename, content, 'text/plain;charset=utf-8');
-      showToast(`Fichier « ${filename} » téléchargé`, 'success');
-    }
-
-    function downloadCustomFile(filename, content, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function getPackageJsonCode() {
-      return JSON.stringify({
-        name: "mal-dashboard-local-proxy",
-        version: "1.0.0",
-        description: "Proxy local sécurisé lisant le .env pour MAL Dashboard",
-        main: "server.js",
-        scripts: {
-          start: "node server.js"
-        },
-        dependencies: {
-          cors: "^2.8.5",
-          dotenv: "^16.4.5",
-          express: "^4.19.2"
-        }
-      }, null, 2);
-    }
-
-    function getServerJsCode() {
-      return `// server.js — Proxy local sécurisé pour MyAnimeList API v2
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-
-const app = express();
-const PORT = process.env.PORT || 3001;
-
-app.use(cors());
-app.use(express.json());
-
-// Relais universel vers https://api.myanimelist.net/v2/*
-app.use('/api/mal', async (req, res) => {
-  try {
-    const targetUrl = 'https://api.myanimelist.net/v2' + req.url;
-    const headers = { 'Accept': 'application/json' };
-
-    if (process.env.MAL_CLIENT_ID) {
-      headers['X-MAL-CLIENT-ID'] = process.env.MAL_CLIENT_ID;
-    }
-    if (process.env.MAL_ACCESS_TOKEN) {
-      headers['Authorization'] = \`Bearer \${process.env.MAL_ACCESS_TOKEN}\`;
-    }
-
-    const upstream = await fetch(targetUrl, { method: req.method, headers });
-    const data = await upstream.text();
-    res.status(upstream.status).type('application/json').send(data);
-  } catch (err) {
-    res.status(502).json({ error: 'Erreur proxy MAL', details: err.message });
-  }
-});
-
-app.listen(PORT, () => {
-  console.log(\`✅ Proxy MAL actif sur http://localhost:\${PORT}/api/mal\`);
-});`;
-    }
-
-    function initProxyCodeBlocks() {
-      document.getElementById('code-package-json').textContent = getPackageJsonCode();
-      document.getElementById('code-server-js').textContent = getServerJsCode();
-    }
-
-    function connectToLocalNodeProxy() {
-      const currentRaw = document.getElementById('env-raw-textarea').value;
-      const parsed = parseDotEnv(currentRaw);
-      parsed.LOCAL_PROXY_URL = 'http://localhost:3001/api/mal';
-      parsed.MAL_API_MODE = 'official';
-      if (!parsed.MAL_USERNAME) parsed.MAL_USERNAME = state.username || 'Xinil';
-
-      const updatedRaw = Object.entries(parsed).map(([k, v]) => `${k}=${v}`).join('\n');
-      document.getElementById('env-raw-textarea').value = updatedRaw;
-      onEnvEditorInput();
-      applyEnvFromEditor();
-      showToast('Connecté au proxy local http://localhost:3001/api/mal', 'success');
-    }
-
-    /**
-     * Ouverture / Fermeture & Onglets de la modale Studio .env
-     */
-    function openEnvModal(initialTab = 'editor') {
-      const modal = document.getElementById('env-studio-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      switchEnvModalTab(initialTab);
-      lucide.createIcons();
-    }
-
-    function closeEnvModal() {
-      const modal = document.getElementById('env-studio-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function switchEnvModalTab(tab) {
-      ['editor', 'export', 'proxy'].forEach(t => {
-        const btn = document.getElementById(`env-tab-btn-${t}`);
-        const panel = document.getElementById(`env-panel-${t}`);
-        if (t === tab) {
-          btn.className = 'env-modal-tab px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
-          panel.classList.remove('hidden');
-        } else {
-          btn.className = 'env-modal-tab px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
-          panel.classList.add('hidden');
-        }
-      });
-      if (tab === 'export') {
-        refreshExportPreview(parseDotEnv(document.getElementById('env-raw-textarea').value));
-      }
-    }
-
-    /**
-     * =========================================================================
-     * 3. CLIENT HTTP JOURNALISÉ & RÉCUPÉRATION DES DONNÉES MYANIMELIST
-     * =========================================================================
-     */
-
-    /**
-     * Construit l'URL finale vers l'API officielle MAL v2 (via proxy local Node.js ou proxy CORS)
-     */
-    function buildMalV2Endpoint(pathWithQuery) {
-      const localProxy = (state.envConfig.localProxyUrl || '').trim().replace(/\/$/, '');
-      if (localProxy) {
-        return `${localProxy}${pathWithQuery.startsWith('/') ? pathWithQuery : '/' + pathWithQuery}`;
-      }
-      const fullTarget = `https://api.myanimelist.net/v2${pathWithQuery.startsWith('/') ? pathWithQuery : '/' + pathWithQuery}`;
-      const corsProxy = (state.envConfig.corsProxy || '').trim();
-      if (!corsProxy) return fullTarget;
-      return corsProxy.includes('?') ? corsProxy + encodeURIComponent(fullTarget) : `${corsProxy.replace(/\/$/, '')}/${fullTarget}`;
-    }
-
-    /**
-     * Construit les en-têtes HTTP (réels et masqués pour la console) à partir du .env
-     */
-    function buildMalV2Headers() {
-      const headers = {};
-      const masked = {};
-      // Si un proxy local Node.js est utilisé, le serveur injecte lui-même les clés du .env,
-      // mais on les transmet aussi en fallback si l'utilisateur utilise un proxy CORS générique.
-      if (state.envConfig.clientId) {
-        headers['X-MAL-CLIENT-ID'] = state.envConfig.clientId;
-        masked['X-MAL-CLIENT-ID'] = maskSecret(state.envConfig.clientId);
-      }
-      if (state.envConfig.accessToken) {
-        headers['Authorization'] = `Bearer ${state.envConfig.accessToken}`;
-        masked['Authorization'] = `Bearer ${maskSecret(state.envConfig.accessToken)}`;
-      }
-      return { headers, masked };
-    }
-
-    /**
-     * Exécute un fetch et enregistre la trace dans la console HTTP en direct
-     */
-    async function trackedFetch(url, options = {}, maskedHeaders = {}) {
+    async function trackedFetch(url) {
       const start = performance.now();
-      const method = options.method || 'GET';
       let status = 0;
       let data = null;
 
       try {
-        const res = await fetch(url, options);
+        const res = await fetch(url);
         status = res.status;
-        const rawText = await res.text();
-        try {
-          data = JSON.parse(rawText);
-        } catch {
-          data = { raw: rawText };
-        }
-
+        data = await res.json();
         const latency = Math.round(performance.now() - start);
+
         pushHttpLog({
-          method,
+          method: 'GET',
           url,
           status,
           latency,
-          headers: maskedHeaders,
-          data,
           time: new Date().toLocaleTimeString('fr-FR')
         });
 
         if (!res.ok) {
-          const err = new Error(data?.message || data?.error || `Erreur HTTP ${status}`);
+          const err = new Error(data?.message || `Erreur HTTP ${status}`);
           err.status = status;
           err.data = data;
           throw err;
@@ -1637,258 +679,81 @@ app.listen(PORT, () => {
         return { data, status, latency };
       } catch (err) {
         if (status === 0) {
-          const latency = Math.round(performance.now() - start);
           pushHttpLog({
-            method,
+            method: 'GET',
             url,
-            status: 'CORS / ERR',
-            latency,
-            headers: maskedHeaders,
-            data: { error: err.message },
+            status: 'ERR',
+            latency: Math.round(performance.now() - start),
             time: new Date().toLocaleTimeString('fr-FR')
           });
-          err.isNetworkOrCors = true;
         }
         throw err;
       }
     }
 
-    function loadQuickUser(username) {
-      state.username = username;
-      document.getElementById('username-input').value = username;
-      fetchUserDashboard(username);
-    }
-
-    function fallbackToJikanAndRetry() {
-      state.effectiveMode = 'public';
-      updateEnvAndApiBadges();
-      if (state.username === '@me') {
-        state.username = 'Xinil';
-        document.getElementById('username-input').value = 'Xinil';
-      }
-      fetchUserDashboard(state.username);
-    }
-
     /**
-     * Chargement principal du Dashboard
+     * Chargement complet d'un profil MyAnimeList via Jikan v4
      */
     async function fetchUserDashboard(username) {
       hideErrorBanner();
       toggleSkeleton(true);
 
-      // Mettre à jour l'URL suggérée dans l'explorateur API
-      document.getElementById('explorer-url').value =
-        state.effectiveMode === 'official'
-          ? `https://api.myanimelist.net/v2/users/${encodeURIComponent(username)}/animelist?fields=list_status,mean,num_episodes,status,genres&limit=100`
-          : `https://api.jikan.moe/v4/users/${encodeURIComponent(username)}/full`;
+      const enc = encodeURIComponent(username);
+      document.getElementById('explorer-url').value = `https://api.jikan.moe/v4/users/${enc}/full`;
 
       try {
-        if (state.effectiveMode === 'official') {
-          await loadOfficialMalData(username);
-        } else {
-          await loadJikanPublicData(username);
+        const profileRes = await trackedFetch(`https://api.jikan.moe/v4/users/${enc}/full`);
+        const u = profileRes.data.data;
+
+        state.profile = {
+          username: u.username,
+          url: u.url,
+          avatar: u.images?.webp?.image_url || u.images?.jpg?.image_url,
+          location: u.location || 'Non renseignée',
+          joined: u.joined,
+          lastOnline: u.last_online,
+          gender: u.gender,
+          about: u.about
+        };
+        state.statistics = u.statistics || { anime: {}, manga: {} };
+        state.favorites = u.favorites || { anime: [], manga: [], characters: [] };
+        state.updates = u.updates || { anime: [], manga: [] };
+        state.lastExplorerData = profileRes.data;
+
+        // Charger l'historique récent en respectant le rate-limit Jikan
+        try {
+          await new Promise(r => setTimeout(r, 350));
+          const histRes = await trackedFetch(`https://api.jikan.moe/v4/users/${enc}/history`);
+          state.history = histRes.data.data || [];
+        } catch {
+          state.history = [];
         }
 
-        renderAllDashboardSections();
+        renderAll();
         toggleSkeleton(false);
-        showToast(`Profil de ${state.profile?.username || username} chargé`, 'success');
+        showToast(`Profil de ${state.profile.username} chargé`, 'success');
       } catch (err) {
         toggleSkeleton(false);
-        displayContextualError(err, username);
+        showErrorBanner(err, username);
       }
     }
 
-    /**
-     * Chargement via Jikan v4 (Public sans clé)
-     */
-    async function loadJikanPublicData(username) {
-      const enc = encodeURIComponent(username);
-      const res = await trackedFetch(`https://api.jikan.moe/v4/users/${enc}/full`);
-      const u = res.data.data;
-
-      state.profile = {
-        username: u.username,
-        url: u.url,
-        avatar: u.images?.webp?.image_url || u.images?.jpg?.image_url,
-        location: u.location || 'Non renseignée',
-        joined: u.joined,
-        lastOnline: u.last_online,
-        gender: u.gender,
-        about: u.about
-      };
-      state.statistics = u.statistics || { anime: {}, manga: {} };
-      state.favorites = u.favorites || { anime: [], manga: [], characters: [] };
-      state.updates = u.updates || { anime: [], manga: [] };
-      state.officialAnimeList = [];
-      state.officialMangaList = [];
-      state.lastExplorerData = res.data;
-
-      try {
-        await new Promise(r => setTimeout(r, 350));
-        const histRes = await trackedFetch(`https://api.jikan.moe/v4/users/${enc}/history`);
-        state.history = histRes.data.data || [];
-      } catch {
-        state.history = [];
-      }
-    }
-
-    /**
-     * Chargement via l'API Officielle MAL v2 (alimentée par .env)
-     */
-    async function loadOfficialMalData(username) {
-      const { headers, masked } = buildMalV2Headers();
-      const enc = encodeURIComponent(username);
-
-      // 1. Liste complète Anime v2
-      const animeUrl = buildMalV2Endpoint(`/users/${enc}/animelist?fields=list_status,mean,num_episodes,status,genres&limit=100`);
-      const animeRes = await trackedFetch(animeUrl, { headers }, masked);
-      state.officialAnimeList = animeRes.data.data || [];
-      state.lastExplorerData = animeRes.data;
-
-      // 2. Liste complète Manga v2 (silencieux si vide/inaccessible)
-      try {
-        const mangaUrl = buildMalV2Endpoint(`/users/${enc}/mangalist?fields=list_status,mean,num_chapters,status,genres&limit=100`);
-        const mangaRes = await trackedFetch(mangaUrl, { headers }, masked);
-        state.officialMangaList = mangaRes.data.data || [];
-      } catch {
-        state.officialMangaList = [];
-      }
-
-      // 3. Profil & statistiques
-      if (username === '@me') {
-        const meUrl = buildMalV2Endpoint('/users/@me?fields=anime_statistics');
-        const meRes = await trackedFetch(meUrl, { headers }, masked);
-        const me = meRes.data;
-        state.profile = {
-          username: me.name || '@me',
-          url: `https://myanimelist.net/profile/${me.name || ''}`,
-          avatar: me.picture || 'https://placehold.co/160x160/111827/10B981?text=ME',
-          location: me.location || 'Non renseignée',
-          joined: me.joined_at,
-          lastOnline: new Date().toISOString(),
-          gender: me.gender,
-          about: null
-        };
-        const st = me.anime_statistics || {};
-        state.statistics = {
-          anime: {
-            days_watched: st.num_days_watched || 0,
-            mean_score: st.mean_score || 0,
-            total_entries: st.num_items || 0,
-            episodes_watched: st.num_episodes || 0,
-            rewatched: st.num_times_rewatched || 0,
-            watching: st.num_items_watching || 0,
-            completed: st.num_items_completed || 0,
-            on_hold: st.num_items_on_hold || 0,
-            dropped: st.num_items_dropped || 0,
-            plan_to_watch: st.num_items_plan_to_watch || 0
-          },
-          manga: deriveMangaStats(state.officialMangaList)
-        };
-        state.favorites = { anime: [], manga: [], characters: [] };
-        state.updates = { anime: [], manga: [] };
-        state.history = [];
-      } else {
-        // Compléter profil, favoris et historique via Jikan v4
-        try {
-          const jikanRes = await trackedFetch(`https://api.jikan.moe/v4/users/${enc}/full`);
-          const u = jikanRes.data.data;
-          state.profile = {
-            username: u.username,
-            url: u.url,
-            avatar: u.images?.webp?.image_url || u.images?.jpg?.image_url,
-            location: u.location || 'Non renseignée',
-            joined: u.joined,
-            lastOnline: u.last_online,
-            gender: u.gender,
-            about: u.about
-          };
-          state.statistics = u.statistics || { anime: {}, manga: {} };
-          state.favorites = u.favorites || { anime: [], manga: [], characters: [] };
-          state.updates = u.updates || { anime: [], manga: [] };
-        } catch {
-          state.profile = {
-            username,
-            url: `https://myanimelist.net/profile/${enc}`,
-            avatar: `https://placehold.co/160x160/111827/38BDF8?text=${encodeURIComponent(username.slice(0, 2).toUpperCase())}`,
-            location: 'Via API MAL v2',
-            joined: null,
-            lastOnline: null
-          };
-          state.statistics = {
-            anime: deriveAnimeStats(state.officialAnimeList),
-            manga: deriveMangaStats(state.officialMangaList)
-          };
-        }
-      }
-    }
-
-    function deriveAnimeStats(list) {
-      let watching = 0, completed = 0, on_hold = 0, dropped = 0, plan_to_watch = 0, eps = 0, sum = 0, cnt = 0;
-      list.forEach(x => {
-        const s = x.list_status || {};
-        if (s.status === 'watching') watching++;
-        else if (s.status === 'completed') completed++;
-        else if (s.status === 'on_hold') on_hold++;
-        else if (s.status === 'dropped') dropped++;
-        else if (s.status === 'plan_to_watch') plan_to_watch++;
-        eps += s.num_episodes_watched || 0;
-        if (s.score > 0) { sum += s.score; cnt++; }
-      });
-      return {
-        days_watched: +(eps * 24 / 1440).toFixed(1),
-        mean_score: cnt ? +(sum / cnt).toFixed(2) : 0,
-        total_entries: list.length,
-        episodes_watched: eps,
-        rewatched: 0,
-        watching, completed, on_hold, dropped, plan_to_watch
-      };
-    }
-
-    function deriveMangaStats(list) {
-      let reading = 0, completed = 0, on_hold = 0, dropped = 0, plan_to_read = 0, ch = 0, sum = 0, cnt = 0;
-      list.forEach(x => {
-        const s = x.list_status || {};
-        if (s.status === 'reading') reading++;
-        else if (s.status === 'completed') completed++;
-        else if (s.status === 'on_hold') on_hold++;
-        else if (s.status === 'dropped') dropped++;
-        else if (s.status === 'plan_to_read') plan_to_read++;
-        ch += s.num_chapters_read || 0;
-        if (s.score > 0) { sum += s.score; cnt++; }
-      });
-      return {
-        days_read: +(ch * 8 / 1440).toFixed(1),
-        mean_score: cnt ? +(sum / cnt).toFixed(2) : 0,
-        total_entries: list.length,
-        chapters_read: ch,
-        reread: 0,
-        reading, completed, on_hold, dropped, plan_to_read
-      };
-    }
-
-    /**
-     * =========================================================================
-     * 4. RENDU DES ONGLETS DU DASHBOARD
-     * =========================================================================
-     */
-    function renderAllDashboardSections() {
-      renderProfileCard();
-      renderStatisticsCard();
-      renderFavoritesGrid();
-      renderRecentUpdatesAndHistory();
-      renderMyListGrid();
+    function renderAll() {
+      renderProfile();
+      renderStatistics();
+      renderFavorites();
+      renderUpdatesAndHistory();
       document.getElementById('explorer-json-viewer').innerHTML = syntaxHighlightJson(state.lastExplorerData);
       lucide.createIcons();
     }
 
-    function renderProfileCard() {
+    function renderProfile() {
       const p = state.profile;
       if (!p) return;
 
       document.getElementById('profile-avatar').src = p.avatar || 'https://placehold.co/160x160/111827/38BDF8?text=MAL';
       document.getElementById('profile-username').textContent = p.username;
-      document.getElementById('profile-location').querySelector('span').textContent = p.location || 'Non renseignée';
+      document.getElementById('profile-location').querySelector('span').textContent = p.location;
       document.getElementById('profile-joined').textContent = formatDateFr(p.joined);
       document.getElementById('profile-last-online').textContent = formatRelativeTimeFr(p.lastOnline);
       document.getElementById('profile-mal-link').href = p.url || `https://myanimelist.net/profile/${encodeURIComponent(p.username)}`;
@@ -1921,15 +786,15 @@ app.listen(PORT, () => {
       const btnM = document.getElementById('stat-btn-manga');
       if (media === 'anime') {
         btnA.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#2E51A2] text-white shadow transition cursor-pointer';
-        btnM.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        btnM.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
       } else {
         btnM.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow transition cursor-pointer';
-        btnA.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        btnA.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
       }
-      renderStatisticsCard();
+      renderStatistics();
     }
 
-    function renderStatisticsCard() {
+    function renderStatistics() {
       const isAnime = state.statMedia === 'anime';
       const s = (isAnime ? state.statistics?.anime : state.statistics?.manga) || {};
 
@@ -1964,21 +829,18 @@ app.listen(PORT, () => {
       document.getElementById('seg-plan').style.width = pct(plan);
     }
 
-    /**
-     * Favoris (Animes, Mangas, Personnages)
-     */
     function switchFavCategory(cat) {
       state.favCategory = cat;
       ['anime', 'manga', 'characters'].forEach(c => {
         const btn = document.getElementById(`fav-tab-${c}`);
         btn.className = c === cat
-          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 transition cursor-pointer'
-          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
       });
-      renderFavoritesGrid();
+      renderFavorites();
     }
 
-    function renderFavoritesGrid() {
+    function renderFavorites() {
       const fav = state.favorites || { anime: [], manga: [], characters: [] };
       document.getElementById('count-fav-anime').textContent = (fav.anime || []).length;
       document.getElementById('count-fav-manga').textContent = (fav.manga || []).length;
@@ -1988,7 +850,7 @@ app.listen(PORT, () => {
       const grid = document.getElementById('favorites-grid');
 
       if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full rounded-xl bg-[#0B0F19] border border-app-border p-6 text-center text-xs text-slate-400">Aucun favori dans cette catégorie pour ce profil.</div>`;
+        grid.innerHTML = `<div class="col-span-full rounded-xl bg-base-bg border border-base-border p-8 text-center text-xs text-slate-300">Aucun favori dans cette catégorie pour ce profil.</div>`;
         return;
       }
 
@@ -1996,54 +858,69 @@ app.listen(PORT, () => {
         const img = item.images?.webp?.image_url || item.images?.jpg?.image_url || 'https://placehold.co/180x250/111827/38BDF8?text=FAV';
         const title = item.title || item.name || 'Favori';
         return `
-          <a href="${escapeHtml(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="group rounded-xl bg-[#0B0F19] hover:bg-app-cardHover border border-app-border overflow-hidden flex flex-col transition">
+          <a href="${escapeHtml(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="group rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border overflow-hidden flex flex-col transition">
             <div class="aspect-[3/4] w-full overflow-hidden bg-slate-900 relative">
               <img src="${escapeHtml(img)}" onerror="this.src='https://placehold.co/180x250/111827/38BDF8?text=FAV'" alt="${escapeHtml(title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-              ${item.start_year ? `<span class="absolute bottom-2 right-2 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/80 text-slate-200">${item.start_year}</span>` : ''}
+              ${item.start_year ? `<span class="absolute bottom-2 right-2 text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-black/85 text-white">${item.start_year}</span>` : ''}
             </div>
-            <div class="p-2.5 flex-1 flex items-center">
-              <h4 class="text-xs font-semibold text-slate-200 group-hover:text-sky-400 transition line-clamp-2 leading-snug">${escapeHtml(title)}</h4>
+            <div class="p-3 flex-1 flex items-center">
+              <h4 class="text-xs font-semibold text-slate-100 group-hover:text-sky-300 transition line-clamp-2 leading-snug">${escapeHtml(title)}</h4>
             </div>
           </a>
         `;
       }).join('');
     }
 
-    /**
-     * Mises à jour récentes & Historique
-     */
-    function renderRecentUpdatesAndHistory() {
+    function filterUpdates(type) {
+      state.updatesFilter = type;
+      ['all', 'Anime', 'Manga'].forEach(t => {
+        const btn = document.getElementById(`upd-filter-${t}`);
+        btn.className = t === type
+          ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition cursor-pointer'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+      });
+      renderUpdatesAndHistory();
+    }
+
+    function renderUpdatesAndHistory() {
       const updatesEl = document.getElementById('recent-updates-grid');
       const historyEl = document.getElementById('recent-history-list');
 
-      const allUpdates = [
+      const rawAll = [
         ...(state.updates?.anime || []).map(x => ({ ...x, kind: 'Anime' })),
         ...(state.updates?.manga || []).map(x => ({ ...x, kind: 'Manga' }))
       ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
-      if (allUpdates.length === 0) {
-        updatesEl.innerHTML = `<div class="col-span-full rounded-xl bg-[#0B0F19] border border-app-border p-6 text-center text-xs text-slate-400">Aucune mise à jour récente publique disponible.</div>`;
+      document.getElementById('updates-count-badge').textContent = rawAll.length;
+
+      const filtered = state.updatesFilter === 'all'
+        ? rawAll
+        : rawAll.filter(x => x.kind === state.updatesFilter);
+
+      if (filtered.length === 0) {
+        updatesEl.innerHTML = `<div class="col-span-full rounded-xl bg-base-bg border border-base-border p-8 text-center text-xs text-slate-300">Aucune mise à jour récente disponible.</div>`;
       } else {
-        updatesEl.innerHTML = allUpdates.map(u => {
+        updatesEl.innerHTML = filtered.map(u => {
           const entry = u.entry || {};
           const img = entry.images?.webp?.image_url || entry.images?.jpg?.image_url || 'https://placehold.co/100x140/111827/38BDF8?text=MAL';
           const prog = u.kind === 'Anime'
             ? `Ép. ${u.episodes_seen ?? '?'} / ${u.episodes_total ?? '?'}`
             : `Ch. ${u.chapters_read ?? '?'} / ${u.chapters_total ?? '?'}`;
+
           return `
-            <a href="${escapeHtml(entry.url || '#')}" target="_blank" rel="noopener noreferrer" class="group flex gap-3 p-3 rounded-xl bg-[#0B0F19] hover:bg-app-cardHover border border-app-border transition">
-              <img src="${escapeHtml(img)}" onerror="this.src='https://placehold.co/100x140/111827/38BDF8?text=MAL'" alt="" class="w-14 h-20 rounded-lg object-cover shrink-0 bg-slate-900" />
+            <a href="${escapeHtml(entry.url || '#')}" target="_blank" rel="noopener noreferrer" class="group flex gap-3.5 p-3.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border transition">
+              <img src="${escapeHtml(img)}" onerror="this.src='https://placehold.co/100x140/111827/38BDF8?text=MAL'" alt="" class="w-16 h-24 rounded-lg object-cover shrink-0 bg-slate-900" />
               <div class="min-w-0 flex-1 flex flex-col justify-between">
                 <div>
-                  <div class="flex items-center gap-1.5 mb-1">
-                    <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${u.kind === 'Anime' ? 'bg-sky-500/15 text-sky-400' : 'bg-emerald-500/15 text-emerald-400'}">${u.kind}</span>
-                    <span class="text-[11px] font-medium text-slate-300 truncate">${translateStatusFr(u.status)}</span>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded ${u.kind === 'Anime' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}">${u.kind}</span>
+                    <span class="text-xs font-medium text-slate-300 truncate">${translateStatusFr(u.status)}</span>
                   </div>
-                  <h4 class="text-xs font-bold text-white group-hover:text-sky-400 transition line-clamp-2">${escapeHtml(entry.title || 'Titre')}</h4>
+                  <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition line-clamp-2 leading-snug">${escapeHtml(entry.title || 'Titre')}</h4>
                 </div>
-                <div class="flex items-center justify-between pt-1.5 border-t border-app-border/60 text-[11px]">
-                  <span class="font-mono text-slate-400">${prog}</span>
-                  <span class="font-bold ${u.score ? 'text-amber-400' : 'text-slate-600'}">${u.score ? '★ ' + u.score : '—'}</span>
+                <div class="flex items-center justify-between pt-2 border-t border-base-border text-xs">
+                  <span class="font-mono text-slate-300">${prog}</span>
+                  <span class="font-bold ${u.score ? 'text-amber-300' : 'text-slate-400'}">${u.score ? '★ ' + u.score + '/10' : 'Non noté'}</span>
                 </div>
               </div>
             </a>
@@ -2052,183 +929,37 @@ app.listen(PORT, () => {
       }
 
       if (!state.history || state.history.length === 0) {
-        historyEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">Aucun historique récent.</div>`;
+        historyEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-300">Aucun historique récent disponible.</div>`;
       } else {
-        historyEl.innerHTML = state.history.slice(0, 10).map(h => `
-          <a href="${escapeHtml(h.entry?.url || '#')}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-3 p-3 hover:bg-app-cardHover transition">
+        historyEl.innerHTML = state.history.slice(0, 12).map(h => `
+          <a href="${escapeHtml(h.entry?.url || '#')}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-3 p-3.5 hover:bg-base-elevated transition">
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(h.entry?.name || 'Entrée')}</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">${formatRelativeTimeFr(h.date)}</p>
+              <p class="text-xs font-semibold text-white truncate">${escapeHtml(h.entry?.name || 'Entrée')}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">${formatRelativeTimeFr(h.date)}</p>
             </div>
-            <span class="shrink-0 px-2 py-0.5 rounded bg-slate-800 text-sky-400 font-mono text-xs font-bold">+${h.increment}</span>
+            <span class="shrink-0 px-2.5 py-1 rounded-lg bg-base-surface border border-base-border text-sky-300 font-mono text-xs font-bold">+${h.increment}</span>
           </a>
         `).join('');
       }
     }
 
     /**
-     * =========================================================================
-     * 5. ONGLET "MA LISTE (ANIME / MANGA)"
-     * =========================================================================
+     * Explorateur API & Console
      */
-    function switchMyListMedia(media) {
-      state.myListMedia = media;
-      const bA = document.getElementById('mylist-media-anime');
-      const bM = document.getElementById('mylist-media-manga');
-      if (media === 'anime') {
-        bA.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2E51A2] text-white transition cursor-pointer';
-        bM.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
-      } else {
-        bM.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer';
-        bA.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
-      }
-      renderMyListGrid();
-    }
-
-    function setMyListStatus(status) {
-      state.myListStatus = status;
-      document.querySelectorAll('.ml-status-btn').forEach(btn => {
-        btn.className = btn.dataset.status === status
-          ? 'ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition cursor-pointer'
-          : 'ml-status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0F19] text-slate-400 hover:text-white border border-app-border transition cursor-pointer';
-      });
-      renderMyListGrid();
-    }
-
-    /**
-     * Normalise les entrées (soit depuis la liste officielle MAL v2, soit depuis les updates Jikan v4)
-     */
-    function getNormalizedLibraryItems() {
-      const isAnime = state.myListMedia === 'anime';
-
-      if (state.effectiveMode === 'official') {
-        const raw = isAnime ? state.officialAnimeList : state.officialMangaList;
-        return raw.map(item => {
-          const n = item.node || {};
-          const st = item.list_status || {};
-          const seen = isAnime ? (st.num_episodes_watched || 0) : (st.num_chapters_read || 0);
-          const total = isAnime ? (n.num_episodes || 0) : (n.num_chapters || 0);
-          return {
-            id: n.id,
-            title: n.title || 'Sans titre',
-            image: n.main_picture?.large || n.main_picture?.medium || 'https://placehold.co/220x310/111827/38BDF8?text=MAL',
-            score: st.score || 0,
-            status: normalizeStatusKey(st.status),
-            seen,
-            total,
-            url: `https://myanimelist.net/${isAnime ? 'anime' : 'manga'}/${n.id}`
-          };
-        });
-      } else {
-        // Fallback élégant avec les mises à jour Jikan v4
-        const raw = isAnime ? (state.updates?.anime || []) : (state.updates?.manga || []);
-        return raw.map(u => {
-          const e = u.entry || {};
-          const seen = isAnime ? (u.episodes_seen || 0) : (u.chapters_read || 0);
-          const total = isAnime ? (u.episodes_total || 0) : (u.chapters_total || 0);
-          return {
-            id: e.mal_id,
-            title: e.title || 'Sans titre',
-            image: e.images?.webp?.image_url || e.images?.jpg?.image_url || 'https://placehold.co/220x310/111827/38BDF8?text=MAL',
-            score: u.score || 0,
-            status: normalizeStatusKey(u.status),
-            seen,
-            total,
-            url: e.url || '#'
-          };
-        });
-      }
-    }
-
-    function renderMyListGrid() {
-      const notice = document.getElementById('mylist-jikan-notice');
-      if (state.effectiveMode === 'official') {
-        notice.classList.add('hidden');
-      } else {
-        notice.classList.remove('hidden');
-      }
-
-      const items = getNormalizedLibraryItems();
-      document.getElementById('mylist-badge-count').textContent = items.length;
-
-      const query = (document.getElementById('mylist-search').value || '').toLowerCase().trim();
-      const sort = document.getElementById('mylist-sort').value;
-
-      let filtered = items.filter(it => {
-        const matchText = it.title.toLowerCase().includes(query);
-        const matchStatus = state.myListStatus === 'all' || it.status === state.myListStatus;
-        return matchText && matchStatus;
-      });
-
-      filtered.sort((a, b) => {
-        if (sort === 'score_desc') return b.score - a.score;
-        if (sort === 'score_asc') return a.score - b.score;
-        if (sort === 'title_asc') return a.title.localeCompare(b.title);
-        if (sort === 'progress_desc') {
-          const pA = a.total > 0 ? a.seen / a.total : (a.seen > 0 ? 0.5 : 0);
-          const pB = b.total > 0 ? b.seen / b.total : (b.seen > 0 ? 0.5 : 0);
-          return pB - pA;
-        }
-        return 0;
-      });
-
-      const grid = document.getElementById('mylist-grid');
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full rounded-2xl bg-app-card border border-app-border p-10 text-center text-sm text-slate-400">Aucune entrée à afficher avec les filtres actuels.</div>`;
-        return;
-      }
-
-      const unitLabel = state.myListMedia === 'anime' ? 'ép.' : 'ch.';
-      grid.innerHTML = filtered.map(it => {
-        const pct = it.total > 0 ? Math.min(100, Math.round((it.seen / it.total) * 100)) : (it.status === 'completed' ? 100 : (it.seen > 0 ? 50 : 0));
-        return `
-          <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-app-card hover:bg-app-cardHover border border-app-border overflow-hidden flex flex-col transition">
-            <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
-              <img src="${escapeHtml(it.image)}" onerror="this.src='https://placehold.co/320x200/111827/38BDF8?text=MAL'" alt="${escapeHtml(it.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-              <div class="absolute inset-0 bg-gradient-to-t from-[#111827] via-transparent to-black/40"></div>
-              <span class="absolute top-2.5 left-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-lg backdrop-blur-md ${getStatusPillClass(it.status)}">
-                ${translateStatusFr(it.status)}
-              </span>
-              <span class="absolute top-2.5 right-2.5 text-xs font-bold px-2 py-0.5 rounded-lg bg-black/75 backdrop-blur-md ${it.score > 0 ? 'text-amber-400' : 'text-slate-400'}">
-                ${it.score > 0 ? '★ ' + it.score : '—'}
-              </span>
-            </div>
-            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-              <h4 class="text-sm font-bold text-white group-hover:text-sky-400 transition line-clamp-2 leading-snug">${escapeHtml(it.title)}</h4>
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-xs font-mono">
-                  <span class="text-slate-400">Progression</span>
-                  <span class="text-slate-200 font-semibold">${it.seen} / ${it.total || '?'} ${unitLabel}</span>
-                </div>
-                <div class="w-full h-2 bg-[#0B0F19] rounded-full overflow-hidden border border-app-border">
-                  <div style="width: ${pct}%" class="h-full bg-gradient-to-r from-[#2E51A2] via-sky-400 to-emerald-400 rounded-full transition-all duration-500"></div>
-                </div>
-              </div>
-            </div>
-          </a>
-        `;
-      }).join('');
-    }
-
-    /**
-     * =========================================================================
-     * 6. EXPLORATEUR API & CONSOLE HTTP EN DIRECT
-     * =========================================================================
-     */
-    function applyExplorerPreset(type) {
+    function applyApiPreset(preset) {
       const u = encodeURIComponent(state.username || 'Xinil');
       const input = document.getElementById('explorer-url');
-      if (type === 'profile') input.value = `https://api.jikan.moe/v4/users/${u}/full`;
-      if (type === 'stats') input.value = `https://api.jikan.moe/v4/users/${u}/statistics`;
-      if (type === 'favorites') input.value = `https://api.jikan.moe/v4/users/${u}/favorites`;
-      if (type === 'mal_list') input.value = `https://api.myanimelist.net/v2/users/${u}/animelist?fields=list_status,mean,num_episodes&limit=25`;
-      if (type === 'mal_search') input.value = `https://api.myanimelist.net/v2/anime?q=frieren&limit=5&fields=id,title,mean,num_episodes`;
+      if (preset === 'full') input.value = `https://api.jikan.moe/v4/users/${u}/full`;
+      if (preset === 'statistics') input.value = `https://api.jikan.moe/v4/users/${u}/statistics`;
+      if (preset === 'favorites') input.value = `https://api.jikan.moe/v4/users/${u}/favorites`;
+      if (preset === 'history') input.value = `https://api.jikan.moe/v4/users/${u}/history`;
+      if (preset === 'top') input.value = `https://api.jikan.moe/v4/top/anime?limit=5`;
       runExplorerRequest();
     }
 
     async function runExplorerRequest() {
-      const rawUrl = document.getElementById('explorer-url').value.trim();
-      if (!rawUrl) return;
+      const url = document.getElementById('explorer-url').value.trim();
+      if (!url) return;
 
       const btn = document.getElementById('explorer-run-btn');
       const statusEl = document.getElementById('explorer-status-badge');
@@ -2237,41 +968,23 @@ app.listen(PORT, () => {
 
       btn.disabled = true;
       btn.classList.add('opacity-60');
-      statusEl.textContent = 'Requête...';
-      statusEl.className = 'text-amber-400';
-
-      const isMalV2 = rawUrl.includes('api.myanimelist.net/v2');
-      let fetchUrl = rawUrl;
-      let headers = {};
-      let masked = {};
-
-      if (isMalV2) {
-        const path = rawUrl.replace('https://api.myanimelist.net/v2', '');
-        fetchUrl = buildMalV2Endpoint(path);
-        const h = buildMalV2Headers();
-        headers = h.headers;
-        masked = h.masked;
-      }
+      statusEl.textContent = 'En cours...';
+      statusEl.className = 'text-amber-300';
 
       try {
-        const res = await trackedFetch(fetchUrl, { headers }, masked);
+        const res = await trackedFetch(url);
         state.lastExplorerData = res.data;
         statusEl.textContent = `${res.status} OK`;
-        statusEl.className = 'text-emerald-400';
+        statusEl.className = 'text-emerald-300';
         latencyEl.textContent = `${res.latency} ms`;
         viewer.innerHTML = syntaxHighlightJson(res.data);
       } catch (err) {
-        const errPayload = err.data || {
-          error: err.message,
-          conseil: isMalV2
-            ? 'Configurez MAL_CLIENT_ID et CORS_PROXY ou LOCAL_PROXY_URL dans le Studio .env.'
-            : 'Vérifiez la syntaxe de l’endpoint.'
-        };
-        state.lastExplorerData = errPayload;
-        statusEl.textContent = err.status ? `${err.status} Erreur` : 'CORS / Réseau';
-        statusEl.className = 'text-rose-400';
+        const errObj = err.data || { error: err.message };
+        state.lastExplorerData = errObj;
+        statusEl.textContent = err.status ? `${err.status} Erreur` : 'Erreur réseau';
+        statusEl.className = 'text-rose-300';
         latencyEl.textContent = '— ms';
-        viewer.innerHTML = syntaxHighlightJson(errPayload);
+        viewer.innerHTML = syntaxHighlightJson(errObj);
       } finally {
         btn.disabled = false;
         btn.classList.remove('opacity-60');
@@ -2280,111 +993,77 @@ app.listen(PORT, () => {
 
     function pushHttpLog(entry) {
       state.httpLogs.unshift(entry);
-      if (state.httpLogs.length > 40) state.httpLogs.pop();
-      document.getElementById('http-count-pill').textContent = state.httpLogs.length;
-      renderHttpConsole();
+      if (state.httpLogs.length > 30) state.httpLogs.pop();
+      document.getElementById('logs-count-badge').textContent = state.httpLogs.length;
+      renderHttpLogs();
     }
 
     function clearHttpLogs() {
       state.httpLogs = [];
-      document.getElementById('http-count-pill').textContent = '0';
-      renderHttpConsole();
+      document.getElementById('logs-count-badge').textContent = '0';
+      renderHttpLogs();
     }
 
-    function renderHttpConsole() {
-      const list = document.getElementById('http-console-list');
+    function renderHttpLogs() {
+      const container = document.getElementById('http-console-list');
       if (state.httpLogs.length === 0) {
-        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">Aucune requête HTTP enregistrée pour le moment.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucune requête enregistrée.</div>`;
         return;
       }
 
-      list.innerHTML = state.httpLogs.map(log => {
+      container.innerHTML = state.httpLogs.map(log => {
         const ok = log.status >= 200 && log.status < 300;
         const badge = ok
-          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-          : 'bg-rose-500/15 text-rose-400 border border-rose-500/30';
-        const hasHeaders = log.headers && Object.keys(log.headers).length > 0;
+          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+          : 'bg-rose-500/20 text-rose-300 border border-rose-500/30';
 
         return `
-          <div class="p-4 hover:bg-app-cardHover/50 transition space-y-1.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs font-bold font-mono text-sky-400">${log.method}</span>
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded ${badge}">${log.status}</span>
-                <span class="text-xs font-mono text-slate-200 truncate">${escapeHtml(log.url)}</span>
-              </div>
-              <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400 shrink-0">
-                <span>${log.latency} ms</span>
-                <span>${log.time}</span>
-              </div>
+          <div class="px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-base-elevated/40 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xs font-bold font-mono text-sky-300">${log.method}</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded ${badge}">${log.status}</span>
+              <span class="text-xs font-mono text-slate-200 truncate">${escapeHtml(log.url)}</span>
             </div>
-            ${hasHeaders ? `
-              <div class="text-[11px] font-mono text-amber-300/90 bg-[#070A12] px-2.5 py-1.5 rounded-lg border border-app-border">
-                Headers envoyés : ${escapeHtml(JSON.stringify(log.headers))}
-              </div>
-            ` : ''}
+            <div class="flex items-center gap-3 text-xs font-mono text-slate-400 shrink-0">
+              <span>${log.latency} ms</span>
+              <span>${log.time}</span>
+            </div>
           </div>
         `;
       }).join('');
     }
 
-    /**
-     * Navigation entre les 3 onglets principaux du Dashboard
-     */
-    function switchDashboardTab(tab) {
+    function switchTab(tab) {
       state.activeTab = tab;
-      ['overview', 'mylist', 'explorer'].forEach(t => {
-        const btn = document.getElementById(`nav-tab-${t}`);
+      ['overview', 'updates', 'api'].forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
         const panel = document.getElementById(`panel-${t}`);
         if (t === tab) {
-          btn.className = 'dash-tab px-4 py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-400 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
+          btn.className = 'px-4 py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-300 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
           panel.classList.remove('hidden');
         } else {
-          btn.className = 'dash-tab px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
+          btn.className = 'px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
           panel.classList.add('hidden');
         }
       });
       lucide.createIcons();
     }
 
-    /**
-     * =========================================================================
-     * 7. GESTION DES ERREURS, SKELETONS & UTILITAIRES
-     * =========================================================================
-     */
-    function displayContextualError(err, username) {
+    function showErrorBanner(err, username) {
       const banner = document.getElementById('error-banner');
       const title = document.getElementById('error-title');
       const msg = document.getElementById('error-message');
-      const hint = document.getElementById('error-hint');
-      const envBtn = document.getElementById('error-open-env-btn');
-      const fbBtn = document.getElementById('error-fallback-btn');
 
       banner.classList.remove('hidden');
-      hint.classList.add('hidden');
-      envBtn.classList.add('hidden');
-      fbBtn.classList.add('hidden');
-
       if (err.status === 404) {
         title.textContent = `Profil « ${username} » introuvable (404)`;
-        msg.textContent = 'Ce pseudo MyAnimeList n’existe pas ou sa liste est définie comme privée.';
-        hint.innerHTML = `Essayez avec le compte de démonstration <button onclick="loadQuickUser('Xinil')" class="underline text-sky-400 font-semibold cursor-pointer">Xinil</button>.`;
-        hint.classList.remove('hidden');
+        msg.textContent = 'Vérifiez l’orthographe du pseudo MyAnimeList ou essayez avec l’exemple « Xinil ».';
       } else if (err.status === 429) {
-        title.textContent = 'Limite de requêtes atteinte (429 Rate Limit)';
-        msg.textContent = 'L’API Jikan v4 limite temporairement la fréquence des appels.';
-        hint.textContent = 'Patientez 2 secondes puis cliquez sur Réessayer.';
-        hint.classList.remove('hidden');
-      } else if (err.isNetworkOrCors || state.effectiveMode === 'official') {
-        title.textContent = 'Échec de connexion à l’API Officielle MAL v2 (CORS ou Clé .env)';
-        msg.textContent = `Détail : ${err.message}`;
-        hint.innerHTML = `L'API officielle <code class="text-sky-400">api.myanimelist.net/v2</code> exige un <code class="text-emerald-400">MAL_CLIENT_ID</code> valide et un proxy CORS ou le serveur local Node.js (Onglet 3 du Studio .env).`;
-        hint.classList.remove('hidden');
-        envBtn.classList.remove('hidden');
-        fbBtn.classList.remove('hidden');
+        title.textContent = 'Trop de requêtes simultanées (429)';
+        msg.textContent = 'L’API publique Jikan limite temporairement les appels. Patientez 2 secondes puis réessayez.';
       } else {
-        title.textContent = 'Erreur inattendue';
-        msg.textContent = err.message || 'Impossible de récupérer les données.';
+        title.textContent = 'Impossible de charger les données';
+        msg.textContent = err.message || 'Une erreur réseau est survenue.';
       }
       lucide.createIcons();
     }
@@ -2393,11 +1072,11 @@ app.listen(PORT, () => {
       document.getElementById('error-banner').classList.add('hidden');
     }
 
-    function toggleSkeleton(loading) {
+    function toggleSkeleton(isLoading) {
       const sk = document.getElementById('loading-skeleton');
       const content = document.getElementById('dashboard-content');
       const btn = document.getElementById('load-btn');
-      if (loading) {
+      if (isLoading) {
         sk.classList.remove('hidden');
         content.classList.add('hidden');
         btn.disabled = true;
@@ -2410,33 +1089,19 @@ app.listen(PORT, () => {
       }
     }
 
-    function normalizeStatusKey(status) {
-      if (!status) return 'plan_to_watch';
-      const s = status.toLowerCase().replace(/[\s-]+/g, '_');
-      if (s === 'reading') return 'watching';
-      if (s === 'plan_to_read') return 'plan_to_watch';
-      return s;
-    }
-
     function translateStatusFr(status) {
-      const k = normalizeStatusKey(status);
+      if (!status) return 'Inconnu';
+      const s = status.toLowerCase().replace(/[\s-]+/g, '_');
       const map = {
         watching: 'En cours',
+        reading: 'En cours',
         completed: 'Terminé',
         on_hold: 'En pause',
         dropped: 'Abandonné',
-        plan_to_watch: 'Prévu'
+        plan_to_watch: 'Prévu',
+        plan_to_read: 'Prévu'
       };
-      return map[k] || status || 'Inconnu';
-    }
-
-    function getStatusPillClass(status) {
-      const k = normalizeStatusKey(status);
-      if (k === 'watching') return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-      if (k === 'completed') return 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
-      if (k === 'on_hold') return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
-      if (k === 'dropped') return 'bg-rose-500/20 text-rose-300 border border-rose-500/30';
-      return 'bg-slate-800/85 text-slate-300 border border-slate-600/40';
+      return map[s] || status;
     }
 
     function formatDateFr(str) {
@@ -2466,11 +1131,6 @@ app.listen(PORT, () => {
       return Number(n || 0).toLocaleString('fr-FR');
     }
 
-    function maskSecret(val) {
-      if (!val || val.length <= 8) return '••••••••';
-      return `${val.slice(0, 4)}••••${val.slice(-4)}`;
-    }
-
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -2490,7 +1150,8 @@ app.listen(PORT, () => {
       });
     }
 
-    function copyText(text, successMsg = 'Copié !') {
+    function copyJsonPayload() {
+      const text = JSON.stringify(state.lastExplorerData, null, 2);
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
@@ -2499,9 +1160,9 @@ app.listen(PORT, () => {
       ta.select();
       try {
         document.execCommand('copy');
-        showToast(successMsg, 'success');
+        showToast('Réponse JSON copiée !', 'success');
       } catch {
-        showToast('Impossible de copier le texte', 'error');
+        showToast('Impossible de copier le JSON', 'error');
       }
       document.body.removeChild(ta);
     }
@@ -2510,17 +1171,17 @@ app.listen(PORT, () => {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
       const styles = {
-        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
-        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
-        info: 'bg-slate-900/95 border-sky-400/40 text-sky-100'
+        success: 'bg-emerald-950 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900 border-sky-400/50 text-sky-100'
       };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
       el.textContent = message;
       container.appendChild(el);
       setTimeout(() => {
         el.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => el.remove(), 300);
-      }, 3000);
+      }, 2800);
     }
   </script>
 </body>
