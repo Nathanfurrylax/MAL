@@ -1,0 +1,33 @@
+================================================================================
+CHANGELOG — MAL Dashboard (Explorateur de Compte & API MyAnimeList)
+================================================================================
+
+[V0.3] - Version actuelle (GitHub Pages & Lisibilité)
+--------------------------------------------------------------------------------
+- Suppression complète du gestionnaire et des configurations de fichiers `.env`
+  pour offrir un fichier `index.html` unique, léger et directement hébergeable
+  sur GitHub Pages sans configuration serveur.
+- Refonte des contrastes, de la hiérarchie typographique et des couleurs de
+  texte/fond pour corriger les problèmes de lisibilité et rendre la navigation
+  claire sur ordinateur comme sur mobile.
+- Simplification de l'interface autour de 3 onglets essentiels :
+  1. Vue d'ensemble & Statistiques (Profil, KPI Anime/Manga, Favoris)
+  2. Activité & Mises à jour (Filtres Anime/Manga + Journal chronologique)
+  3. Explorateur API & Console HTTP (Requêtes GET Jikan v4 & JSON lisible)
+
+[V0.2] - Implémentation du gestionnaire .env
+--------------------------------------------------------------------------------
+- Ajout d'un Studio `.env` complet permettant d'importer par glisser-déposer ou
+  d'éditer directement des variables d'environnement (`MAL_CLIENT_ID`,
+  `MAL_ACCESS_TOKEN`, `CORS_PROXY`, `LOCAL_PROXY_URL`).
+- Ajout du masquage des secrets en mémoire, de l'export `.env` / `.env.example`
+  et d'un générateur de proxy local Node.js (`express` + `dotenv`).
+- Support du double mode API (Public Jikan v4 et Officiel MAL API v2).
+
+[V0.1] - Première version initiale
+--------------------------------------------------------------------------------
+- Création de l'application web monopage pour consulter un compte MyAnimeList.
+- Intégration de l'API publique Jikan v4 (profil utilisateur, statistiques
+  Anime et Manga, barre de répartition par statut, favoris et mises à jour).
+- Ajout d'un testeur d'endpoints API et d'un journal des requêtes HTTP.
+================================================================================
