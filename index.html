@@ -1,1188 +1,276 @@
 <!DOCTYPE html>
-<html lang="fr" class="dark">
+<html lang="fr" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAL Dashboard — Explorateur de Compte & API MyAnimeList — V0.3</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Icônes Lucide via CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Polices Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            base: {
-              bg: '#090D16',
-              surface: '#111827',
-              elevated: '#182234',
-              border: '#243044',
-              mal: '#2E51A2',
-            }
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    /* Lisibilité optimale et contraste élevé */
-    html, body {
-      background-color: #090D16;
-      color: #F8FAFC;
-      font-family: 'Inter', system-ui, sans-serif;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #090D16;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #243044;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #364763;
-    }
-
-    .glass-header {
-      background: rgba(9, 13, 22, 0.92);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
-
-    .skeleton {
-      background: linear-gradient(90deg, #111827 25%, #1E293B 50%, #111827 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.4s infinite;
-    }
-
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    /* Coloration syntaxique JSON lisible */
-    .json-key { color: #7DD3FC; }
-    .json-string { color: #6EE7B7; }
-    .json-number { color: #FCD34D; }
-    .json-boolean { color: #D8B4FE; }
-    .json-null { color: #CBD5E1; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord MyAnimeList</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📺%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0d12;--card:#161a23;--bd:#3a4256;--tx:#fff;--mu:#c3cadb;--ac:#6cb4ff;--ok:#4ade80;--ko:#ff6b6b;--c1:#4ade80;--c2:#6cb4ff;--c3:#fbbf24;--c4:#ff6b6b;--c5:#c4a7ff}
+[data-theme=light]{--bg:#fff;--card:#f3f4f7;--bd:#222;--tx:#000;--mu:#2b2f3a;--ac:#0046b8;--ok:#006b2e;--ko:#b00020;--c1:#0a7a35;--c2:#0046b8;--c3:#8a5a00;--c4:#b00020;--c5:#5b2bb5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;padding:.8rem 1rem;border-bottom:2px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:1.1rem;margin:0 .5rem 0 0}main{max-width:1100px;margin:auto;padding:1rem}
+input,select,button,textarea{font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:8px;padding:.45rem .7rem}
+button{cursor:pointer;font-weight:600}button:hover,button.on{border-color:var(--ac);color:var(--ac)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.badge{padding:.25rem .6rem;border-radius:99px;font-size:.85rem;font-weight:700}
+.badge.ok{border-color:var(--ok);color:var(--ok)}.badge.ko{border-color:var(--ko);color:var(--ko)}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem}
+.kpi,.panel{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:1rem}
+.kpi b{display:block;font-size:1.8rem;color:var(--ac)}.kpi span,.mu{color:var(--mu)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-top:1rem}
+.bar{display:flex;height:22px;border-radius:99px;overflow:hidden;border:2px solid var(--bd);margin:1rem 0 .6rem}
+.legend{display:flex;flex-wrap:wrap;gap:1rem}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:.4rem}
+.hist{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:.8rem}
+.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.75rem}
+.hist i{display:block;width:100%;background:var(--ac);border-radius:4px 4px 0 0;min-height:2px}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}.chips span{border:2px solid var(--bd);border-radius:99px;padding:.15rem .7rem;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:.8rem}
+.item{background:var(--card);border:2px solid var(--bd);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;padding:0;text-align:left;font-weight:400}
+.item img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#888}.item>div{padding:.5rem;font-size:.85rem}
+.item h3{margin:0 0 .3rem;font-size:.9rem;line-height:1.25}.tag{font-weight:700}
+.prog{height:6px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:.3rem}.prog i{display:block;height:100%;background:var(--ac)}
+.sk{height:260px;border-radius:10px;background:linear-gradient(90deg,var(--card),var(--bd),var(--card));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+pre{background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:1rem;overflow:auto;max-height:420px;font-size:.82rem}
+.k{color:var(--ac)}.s{color:var(--ok)}.n{color:var(--c3)}.b{color:var(--c5)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1px solid var(--bd);padding:.3rem .5rem;text-align:left}
+dialog{background:var(--bg);color:var(--tx);border:2px solid var(--ac);border-radius:12px;max-width:560px;width:92%}
+dialog img{width:130px;border-radius:8px;float:left;margin:0 1rem .5rem 0}dialog a{color:var(--ac);font-weight:700}
+.msg{padding:1rem;border:2px dashed var(--bd);border-radius:10px;color:var(--mu)}.err{border-color:var(--ko);color:var(--ko)}
+[hidden]{display:none!important}
+</style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-white">
-
-  <!-- Notifications Toast -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- En-tête fixe et clair -->
-  <header class="sticky top-0 z-40 glass-header border-b border-base-border">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5">
-        
-        <!-- Logo & Titre -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2E51A2] to-sky-500 flex items-center justify-center shadow-md border border-sky-300/20 shrink-0">
-              <span class="font-extrabold text-white tracking-tight text-sm">MAL</span>
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">MAL Dashboard</h1>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  v0.3 • GitHub Pages
-                </span>
-              </div>
-              <p class="text-xs text-slate-300">Explorateur de compte & API publique MyAnimeList</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Barre de recherche de compte -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <form id="search-form" class="flex-1 sm:flex-initial flex items-center gap-2">
-            <div class="relative flex-1 sm:w-64">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <i data-lucide="user" class="w-4 h-4"></i>
-              </div>
-              <input
-                type="text"
-                id="username-input"
-                placeholder="Entrer un pseudo MAL..."
-                value="Xinil"
-                required
-                aria-label="Pseudo MyAnimeList"
-                class="w-full pl-9 pr-3 py-2 bg-base-surface border border-base-border rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
-              />
-            </div>
-            <button
-              type="submit"
-              id="load-btn"
-              class="px-4 py-2 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <i data-lucide="search" class="w-4 h-4"></i>
-              <span>Charger</span>
-            </button>
-          </form>
-
-          <button
-            type="button"
-            onclick="loadQuickUser('Xinil')"
-            class="px-3 py-2 rounded-xl bg-base-surface hover:bg-base-elevated border border-base-border text-xs font-medium text-slate-200 transition whitespace-nowrap cursor-pointer"
-          >
-            Exemple : <span class="text-sky-300 font-semibold">Xinil</span>
-          </button>
-        </div>
-
-      </div>
-    </div>
-  </header>
-
-  <!-- Contenu Principal -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- Bannière d'erreur lisible -->
-    <div id="error-banner" class="hidden rounded-2xl bg-rose-950/60 border border-rose-500/40 p-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-start gap-3.5">
-          <div class="p-2 rounded-xl bg-rose-500/20 text-rose-300 shrink-0 mt-0.5">
-            <i data-lucide="alert-circle" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 id="error-title" class="text-sm sm:text-base font-bold text-white">Erreur de chargement</h3>
-            <p id="error-message" class="text-xs sm:text-sm text-rose-200 mt-1 leading-relaxed"></p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onclick="fetchUserDashboard(state.username)"
-          class="px-4 py-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-white text-xs font-semibold transition cursor-pointer shrink-0"
-        >
-          Réessayer
-        </button>
-      </div>
-    </div>
-
-    <!-- Squelettes de chargement -->
-    <div id="loading-skeleton" class="space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-4 rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
-          <div class="flex items-center gap-4">
-            <div class="w-20 h-20 rounded-2xl skeleton"></div>
-            <div class="space-y-2.5 flex-1">
-              <div class="h-6 w-36 rounded-lg skeleton"></div>
-              <div class="h-4 w-24 rounded-lg skeleton"></div>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3 pt-2">
-            <div class="h-14 rounded-xl skeleton"></div>
-            <div class="h-14 rounded-xl skeleton"></div>
-          </div>
-          <div class="h-10 rounded-xl skeleton"></div>
-        </div>
-        <div class="lg:col-span-8 rounded-2xl bg-base-surface border border-base-border p-6 space-y-5">
-          <div class="flex justify-between">
-            <div class="h-6 w-48 rounded-lg skeleton"></div>
-            <div class="h-8 w-36 rounded-xl skeleton"></div>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div class="h-20 rounded-xl skeleton"></div>
-            <div class="h-20 rounded-xl skeleton"></div>
-            <div class="h-20 rounded-xl skeleton"></div>
-            <div class="h-20 rounded-xl skeleton"></div>
-            <div class="h-20 rounded-xl skeleton"></div>
-          </div>
-          <div class="h-4 w-full rounded-full skeleton"></div>
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            <div class="h-10 rounded-xl skeleton"></div>
-            <div class="h-10 rounded-xl skeleton"></div>
-            <div class="h-10 rounded-xl skeleton"></div>
-            <div class="h-10 rounded-xl skeleton"></div>
-            <div class="h-10 rounded-xl skeleton"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tableau de bord chargé -->
-    <div id="dashboard-content" class="hidden space-y-6">
-
-      <!-- Onglets principaux -->
-      <div class="border-b border-base-border">
-        <nav class="flex items-center gap-2 overflow-x-auto" aria-label="Onglets du tableau de bord">
-          <button
-            type="button"
-            onclick="switchTab('overview')"
-            id="tab-btn-overview"
-            class="px-4 py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-300 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
-          >
-            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-            <span>Vue d'ensemble & Statistiques</span>
-          </button>
-
-          <button
-            type="button"
-            onclick="switchTab('updates')"
-            id="tab-btn-updates"
-            class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
-          >
-            <i data-lucide="list-video" class="w-4 h-4"></i>
-            <span>Activité & Mises à jour</span>
-            <span id="updates-count-badge" class="text-xs px-2 py-0.5 rounded-full bg-base-elevated text-slate-200 font-mono">0</span>
-          </button>
-
-          <button
-            type="button"
-            onclick="switchTab('api')"
-            id="tab-btn-api"
-            class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer"
-          >
-            <i data-lucide="terminal" class="w-4 h-4"></i>
-            <span>Explorateur API & Console</span>
-            <span id="logs-count-badge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono">0</span>
-          </button>
-        </nav>
-      </div>
-
-      <!-- =============================================================== -->
-      <!-- ONGLET 1 : VUE D'ENSEMBLE & STATISTIQUES                        -->
-      <!-- =============================================================== -->
-      <section id="panel-overview" class="space-y-6">
-        
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
-          <!-- Carte Profil Utilisateur -->
-          <div class="lg:col-span-4 rounded-2xl bg-base-surface border border-base-border p-6 flex flex-col justify-between relative overflow-hidden">
-            <div class="absolute top-0 inset-x-0 h-20 bg-gradient-to-r from-[#2E51A2]/40 via-sky-500/15 to-emerald-500/20 pointer-events-none"></div>
-            
-            <div class="relative">
-              <div class="flex items-start gap-4">
-                <img
-                  id="profile-avatar"
-                  src="https://placehold.co/160x160/111827/38BDF8?text=MAL"
-                  onerror="this.src='https://placehold.co/160x160/111827/38BDF8?text=MAL'"
-                  alt="Avatar MyAnimeList"
-                  class="w-20 h-20 rounded-2xl object-cover border-2 border-sky-400/50 shadow-md bg-slate-900 shrink-0"
-                />
-                <div class="min-w-0 flex-1 pt-1">
-                  <div class="flex items-center flex-wrap gap-2">
-                    <h2 id="profile-username" class="text-xl font-bold text-white truncate">Utilisateur</h2>
-                    <span id="profile-gender" class="hidden text-xs px-2 py-0.5 rounded-md bg-base-elevated text-slate-200 border border-base-border"></span>
-                  </div>
-                  <p id="profile-location" class="text-xs text-slate-300 mt-1.5 flex items-center gap-1.5 truncate">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
-                    <span>Non renseignée</span>
-                  </p>
-                </div>
-              </div>
-
-              <!-- Informations de dates -->
-              <div class="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-base-border text-xs">
-                <div class="bg-base-bg rounded-xl p-3 border border-base-border">
-                  <span class="text-slate-400 block">Membre depuis</span>
-                  <span id="profile-joined" class="text-white font-semibold mt-1 block">—</span>
-                </div>
-                <div class="bg-base-bg rounded-xl p-3 border border-base-border">
-                  <span class="text-slate-400 block">Dernière activité</span>
-                  <span id="profile-last-online" class="text-white font-semibold mt-1 block">—</span>
-                </div>
-              </div>
-
-              <!-- Biographie -->
-              <p id="profile-about" class="hidden mt-3.5 text-xs text-slate-200 line-clamp-3 leading-relaxed bg-base-bg p-3.5 rounded-xl border border-base-border"></p>
-            </div>
-
-            <div class="relative mt-5 pt-4 border-t border-base-border">
-              <a
-                id="profile-mal-link"
-                href="https://myanimelist.net"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-xs font-semibold transition shadow-sm"
-              >
-                <span>Voir le profil officiel sur MyAnimeList</span>
-                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-              </a>
-            </div>
-          </div>
-
-          <!-- Carte Statistiques Anime & Manga -->
-          <div class="lg:col-span-8 rounded-2xl bg-base-surface border border-base-border p-6 flex flex-col justify-between">
-            <div>
-              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-                <div>
-                  <h3 class="text-base font-bold text-white flex items-center gap-2">
-                    <i data-lucide="bar-chart-3" class="w-5 h-5 text-sky-400"></i>
-                    Statistiques du Compte
-                  </h3>
-                  <p class="text-xs text-slate-300 mt-0.5">Vue synthétique et répartition des statuts</p>
-                </div>
-
-                <!-- Sélecteur Anime / Manga -->
-                <div class="inline-flex p-1 rounded-xl bg-base-bg border border-base-border">
-                  <button
-                    type="button"
-                    id="stat-btn-anime"
-                    onclick="switchStatMedia('anime')"
-                    class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#2E51A2] text-white shadow transition cursor-pointer"
-                  >
-                    Anime
-                  </button>
-                  <button
-                    type="button"
-                    id="stat-btn-manga"
-                    onclick="switchStatMedia('manga')"
-                    class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
-                  >
-                    Manga
-                  </button>
-                </div>
-              </div>
-
-              <!-- 5 KPI principaux -->
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
-                  <span id="kpi-days-label" class="text-xs font-medium text-slate-300 block">Jours regardés</span>
-                  <span id="kpi-days" class="text-xl font-extrabold text-white mt-1 block font-mono">0.0</span>
-                </div>
-                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
-                  <span class="text-xs font-medium text-slate-300 block">Note moyenne</span>
-                  <div class="flex items-baseline gap-1 mt-1">
-                    <span id="kpi-mean" class="text-xl font-extrabold text-amber-300 font-mono">0.00</span>
-                    <span class="text-xs text-slate-400">/10</span>
-                  </div>
-                </div>
-                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
-                  <span class="text-xs font-medium text-slate-300 block">Entrées totales</span>
-                  <span id="kpi-entries" class="text-xl font-extrabold text-sky-300 mt-1 block font-mono">0</span>
-                </div>
-                <div class="bg-base-bg border border-base-border rounded-xl p-3.5">
-                  <span id="kpi-units-label" class="text-xs font-medium text-slate-300 block">Épisodes vus</span>
-                  <span id="kpi-units" class="text-xl font-extrabold text-indigo-300 mt-1 block font-mono">0</span>
-                </div>
-                <div class="col-span-2 sm:col-span-1 bg-base-bg border border-base-border rounded-xl p-3.5">
-                  <span id="kpi-rewatch-label" class="text-xs font-medium text-slate-300 block">Rewatchs</span>
-                  <span id="kpi-rewatch" class="text-xl font-extrabold text-emerald-300 mt-1 block font-mono">0</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Barre segmentée & Légende -->
-            <div class="space-y-3">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-200">Répartition par statut</span>
-                <span id="stat-sum-badge" class="text-slate-300 font-mono">0 titres</span>
-              </div>
-
-              <div class="w-full h-4 bg-base-bg rounded-full overflow-hidden flex p-0.5 border border-base-border">
-                <div id="seg-watching" style="width: 0%" class="bg-emerald-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="En cours"></div>
-                <div id="seg-completed" style="width: 0%" class="bg-sky-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Terminé"></div>
-                <div id="seg-onhold" style="width: 0%" class="bg-amber-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="En pause"></div>
-                <div id="seg-dropped" style="width: 0%" class="bg-rose-500 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Abandonné"></div>
-                <div id="seg-plan" style="width: 0%" class="bg-slate-400 h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full" title="Prévu"></div>
-              </div>
-
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
-                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
-                  <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-                    <span class="text-xs text-slate-200">En cours</span>
-                  </div>
-                  <span id="leg-watching" class="text-xs font-bold text-white font-mono">0</span>
-                </div>
-                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
-                  <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
-                    <span class="text-xs text-slate-200">Terminé</span>
-                  </div>
-                  <span id="leg-completed" class="text-xs font-bold text-white font-mono">0</span>
-                </div>
-                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
-                  <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
-                    <span class="text-xs text-slate-200">En pause</span>
-                  </div>
-                  <span id="leg-onhold" class="text-xs font-bold text-white font-mono">0</span>
-                </div>
-                <div class="flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
-                  <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
-                    <span class="text-xs text-slate-200">Abandonné</span>
-                  </div>
-                  <span id="leg-dropped" class="text-xs font-bold text-white font-mono">0</span>
-                </div>
-                <div class="col-span-2 sm:col-span-1 flex items-center justify-between bg-base-bg px-3 py-2 rounded-xl border border-base-border">
-                  <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
-                    <span class="text-xs text-slate-200">Prévu</span>
-                  </div>
-                  <span id="leg-plan" class="text-xs font-bold text-white font-mono">0</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Favoris (Animes, Mangas, Personnages) -->
-        <div class="rounded-2xl bg-base-surface border border-base-border p-6 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="text-base font-bold text-white flex items-center gap-2">
-                <i data-lucide="heart" class="w-5 h-5 text-rose-400"></i>
-                Favoris du Profil
-              </h3>
-              <p class="text-xs text-slate-300 mt-0.5">Sélection d'animes, mangas et personnages favoris</p>
-            </div>
-            <div class="inline-flex p-1 rounded-xl bg-base-bg border border-base-border">
-              <button type="button" onclick="switchFavCategory('anime')" id="fav-tab-anime" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition cursor-pointer">
-                Animes (<span id="count-fav-anime">0</span>)
-              </button>
-              <button type="button" onclick="switchFavCategory('manga')" id="fav-tab-manga" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
-                Mangas (<span id="count-fav-manga">0</span>)
-              </button>
-              <button type="button" onclick="switchFavCategory('characters')" id="fav-tab-characters" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
-                Personnages (<span id="count-fav-characters">0</span>)
-              </button>
-            </div>
-          </div>
-
-          <div id="favorites-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
-            <!-- Injecté dynamiquement -->
-          </div>
-        </div>
-
-      </section>
-
-      <!-- =============================================================== -->
-      <!-- ONGLET 2 : ACTIVITÉ & MISES À JOUR RÉCENTES                     -->
-      <!-- =============================================================== -->
-      <section id="panel-updates" class="hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
-          <!-- Dernières mises à jour Anime & Manga -->
-          <div class="lg:col-span-8 rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                  <i data-lucide="clock" class="w-5 h-5 text-emerald-400"></i>
-                  Dernières Mises à Jour
-                </h3>
-                <p class="text-xs text-slate-300 mt-0.5">Titres récemment visionnés, lus ou notés sur le compte</p>
-              </div>
-              <div class="inline-flex p-1 rounded-xl bg-base-bg border border-base-border">
-                <button type="button" onclick="filterUpdates('all')" id="upd-filter-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition cursor-pointer">Tous</button>
-                <button type="button" onclick="filterUpdates('Anime')" id="upd-filter-Anime" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">Anime</button>
-                <button type="button" onclick="filterUpdates('Manga')" id="upd-filter-Manga" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">Manga</button>
-              </div>
-            </div>
-
-            <div id="recent-updates-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Injecté dynamiquement -->
-            </div>
-          </div>
-
-          <!-- Journal d'historique -->
-          <div class="lg:col-span-4 rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
-            <div>
-              <h3 class="text-base font-bold text-white flex items-center gap-2">
-                <i data-lucide="history" class="w-5 h-5 text-sky-400"></i>
-                Historique d'Épisodes & Chapitres
-              </h3>
-              <p class="text-xs text-slate-300 mt-0.5">Progression chronologique récente</p>
-            </div>
-            <div id="recent-history-list" class="divide-y divide-base-border rounded-xl bg-base-bg border border-base-border overflow-hidden">
-              <!-- Injecté dynamiquement -->
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <!-- =============================================================== -->
-      <!-- ONGLET 3 : EXPLORATEUR API & CONSOLE HTTP                       -->
-      <!-- =============================================================== -->
-      <section id="panel-api" class="hidden space-y-6">
-        
-        <!-- Testeur d'Endpoints API Jikan v4 -->
-        <div class="rounded-2xl bg-base-surface border border-base-border p-6 space-y-4">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-              <h3 class="text-base font-bold text-white flex items-center gap-2">
-                <i data-lucide="code-2" class="w-5 h-5 text-sky-400"></i>
-                Explorateur d'Endpoints API MyAnimeList (Jikan v4)
-              </h3>
-              <p class="text-xs text-slate-300 mt-0.5">Interrogez directement l'API REST publique sans clé et inspectez la réponse JSON.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="applyApiPreset('full')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-sky-300 transition cursor-pointer">Profil complet</button>
-              <button type="button" onclick="applyApiPreset('statistics')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-sky-300 transition cursor-pointer">Statistiques</button>
-              <button type="button" onclick="applyApiPreset('favorites')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-sky-300 transition cursor-pointer">Favoris</button>
-              <button type="button" onclick="applyApiPreset('history')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-emerald-300 transition cursor-pointer">Historique</button>
-              <button type="button" onclick="applyApiPreset('top')" class="px-3 py-1.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border text-xs font-mono text-amber-300 transition cursor-pointer">Top Animes</button>
-            </div>
-          </div>
-
-          <!-- Barre de requête GET -->
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <div class="flex items-center bg-base-bg border border-base-border rounded-xl px-3.5 py-2.5 flex-1">
-              <span class="text-xs font-bold text-emerald-300 font-mono mr-3">GET</span>
-              <input
-                type="text"
-                id="explorer-url"
-                value="https://api.jikan.moe/v4/users/Xinil/full"
-                aria-label="URL de la requête API"
-                class="w-full bg-transparent text-xs sm:text-sm font-mono text-white focus:outline-none"
-              />
-            </div>
-            <button
-              type="button"
-              onclick="runExplorerRequest()"
-              id="explorer-run-btn"
-              class="px-5 py-2.5 rounded-xl bg-[#2E51A2] hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <i data-lucide="play" class="w-4 h-4"></i>
-              <span>Exécuter</span>
-            </button>
-          </div>
-
-          <!-- Visionneuse JSON -->
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-4 text-xs font-mono">
-                <span class="text-slate-300">Statut : <strong id="explorer-status-badge" class="text-emerald-300">200 OK</strong></span>
-                <span class="text-slate-300">Latence : <strong id="explorer-latency-badge" class="text-sky-300">— ms</strong></span>
-              </div>
-              <button
-                type="button"
-                onclick="copyJsonPayload()"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-base-elevated hover:bg-slate-700 border border-base-border text-xs font-semibold text-white transition cursor-pointer"
-              >
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span>Copier JSON</span>
-              </button>
-            </div>
-            <div class="rounded-xl bg-[#060911] border border-base-border p-4 overflow-auto max-h-96">
-              <pre id="explorer-json-viewer" class="text-xs font-mono leading-relaxed text-slate-100 whitespace-pre-wrap break-words">{}</pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Journal des requêtes HTTP -->
-        <div class="rounded-2xl bg-base-surface border border-base-border overflow-hidden">
-          <div class="px-6 py-4 bg-base-elevated/60 border-b border-base-border flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-              <h3 class="text-sm font-bold text-white">Journal des Requêtes HTTP</h3>
-            </div>
-            <button type="button" onclick="clearHttpLogs()" class="px-3 py-1.5 rounded-lg bg-base-bg hover:bg-slate-800 border border-base-border text-xs font-medium text-slate-200 transition cursor-pointer">
-              Effacer
-            </button>
-          </div>
-          <div id="http-console-list" class="divide-y divide-base-border max-h-80 overflow-y-auto">
-            <div class="p-6 text-center text-xs text-slate-400">Aucune requête enregistrée.</div>
-          </div>
-        </div>
-
-      </section>
-    </div>
-  </main>
-
-  <!-- Pied de page simple -->
-  <footer class="border-t border-base-border py-5 mt-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-      <span>MAL Dashboard v0.3 — Déployable directement sur GitHub Pages</span>
-      <span>Propulsé par l'API publique Jikan v4 (MyAnimeList)</span>
-    </div>
-  </footer>
-
-  <!-- Script Application -->
-  <script>
-    const state = {
-      username: 'Xinil',
-      profile: null,
-      statistics: { anime: {}, manga: {} },
-      favorites: { anime: [], manga: [], characters: [] },
-      updates: { anime: [], manga: [] },
-      history: [],
-      activeTab: 'overview',
-      statMedia: 'anime',
-      favCategory: 'anime',
-      updatesFilter: 'all',
-      httpLogs: [],
-      lastExplorerData: {}
-    };
-
-    document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-
-      document.getElementById('search-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const val = document.getElementById('username-input').value.trim();
-        if (val) {
-          state.username = val;
-          fetchUserDashboard(val);
-        }
-      });
-
-      fetchUserDashboard(state.username);
-    });
-
-    function loadQuickUser(username) {
-      state.username = username;
-      document.getElementById('username-input').value = username;
-      fetchUserDashboard(username);
-    }
-
-    /**
-     * Requête HTTP avec suivi de latence et journalisation
-     */
-    async function trackedFetch(url) {
-      const start = performance.now();
-      let status = 0;
-      let data = null;
-
-      try {
-        const res = await fetch(url);
-        status = res.status;
-        data = await res.json();
-        const latency = Math.round(performance.now() - start);
-
-        pushHttpLog({
-          method: 'GET',
-          url,
-          status,
-          latency,
-          time: new Date().toLocaleTimeString('fr-FR')
-        });
-
-        if (!res.ok) {
-          const err = new Error(data?.message || `Erreur HTTP ${status}`);
-          err.status = status;
-          err.data = data;
-          throw err;
-        }
-
-        return { data, status, latency };
-      } catch (err) {
-        if (status === 0) {
-          pushHttpLog({
-            method: 'GET',
-            url,
-            status: 'ERR',
-            latency: Math.round(performance.now() - start),
-            time: new Date().toLocaleTimeString('fr-FR')
-          });
-        }
-        throw err;
-      }
-    }
-
-    /**
-     * Chargement complet d'un profil MyAnimeList via Jikan v4
-     */
-    async function fetchUserDashboard(username) {
-      hideErrorBanner();
-      toggleSkeleton(true);
-
-      const enc = encodeURIComponent(username);
-      document.getElementById('explorer-url').value = `https://api.jikan.moe/v4/users/${enc}/full`;
-
-      try {
-        const profileRes = await trackedFetch(`https://api.jikan.moe/v4/users/${enc}/full`);
-        const u = profileRes.data.data;
-
-        state.profile = {
-          username: u.username,
-          url: u.url,
-          avatar: u.images?.webp?.image_url || u.images?.jpg?.image_url,
-          location: u.location || 'Non renseignée',
-          joined: u.joined,
-          lastOnline: u.last_online,
-          gender: u.gender,
-          about: u.about
-        };
-        state.statistics = u.statistics || { anime: {}, manga: {} };
-        state.favorites = u.favorites || { anime: [], manga: [], characters: [] };
-        state.updates = u.updates || { anime: [], manga: [] };
-        state.lastExplorerData = profileRes.data;
-
-        // Charger l'historique récent en respectant le rate-limit Jikan
-        try {
-          await new Promise(r => setTimeout(r, 350));
-          const histRes = await trackedFetch(`https://api.jikan.moe/v4/users/${enc}/history`);
-          state.history = histRes.data.data || [];
-        } catch {
-          state.history = [];
-        }
-
-        renderAll();
-        toggleSkeleton(false);
-        showToast(`Profil de ${state.profile.username} chargé`, 'success');
-      } catch (err) {
-        toggleSkeleton(false);
-        showErrorBanner(err, username);
-      }
-    }
-
-    function renderAll() {
-      renderProfile();
-      renderStatistics();
-      renderFavorites();
-      renderUpdatesAndHistory();
-      document.getElementById('explorer-json-viewer').innerHTML = syntaxHighlightJson(state.lastExplorerData);
-      lucide.createIcons();
-    }
-
-    function renderProfile() {
-      const p = state.profile;
-      if (!p) return;
-
-      document.getElementById('profile-avatar').src = p.avatar || 'https://placehold.co/160x160/111827/38BDF8?text=MAL';
-      document.getElementById('profile-username').textContent = p.username;
-      document.getElementById('profile-location').querySelector('span').textContent = p.location;
-      document.getElementById('profile-joined').textContent = formatDateFr(p.joined);
-      document.getElementById('profile-last-online').textContent = formatRelativeTimeFr(p.lastOnline);
-      document.getElementById('profile-mal-link').href = p.url || `https://myanimelist.net/profile/${encodeURIComponent(p.username)}`;
-
-      const genderEl = document.getElementById('profile-gender');
-      if (p.gender) {
-        genderEl.textContent = p.gender;
-        genderEl.classList.remove('hidden');
-      } else {
-        genderEl.classList.add('hidden');
-      }
-
-      const aboutEl = document.getElementById('profile-about');
-      if (p.about) {
-        const clean = p.about.replace(/<[^>]*>?/gm, '').trim();
-        if (clean) {
-          aboutEl.textContent = clean;
-          aboutEl.classList.remove('hidden');
-        } else {
-          aboutEl.classList.add('hidden');
-        }
-      } else {
-        aboutEl.classList.add('hidden');
-      }
-    }
-
-    function switchStatMedia(media) {
-      state.statMedia = media;
-      const btnA = document.getElementById('stat-btn-anime');
-      const btnM = document.getElementById('stat-btn-manga');
-      if (media === 'anime') {
-        btnA.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#2E51A2] text-white shadow transition cursor-pointer';
-        btnM.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
-      } else {
-        btnM.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow transition cursor-pointer';
-        btnA.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
-      }
-      renderStatistics();
-    }
-
-    function renderStatistics() {
-      const isAnime = state.statMedia === 'anime';
-      const s = (isAnime ? state.statistics?.anime : state.statistics?.manga) || {};
-
-      document.getElementById('kpi-days-label').textContent = isAnime ? 'Jours regardés' : 'Jours lus';
-      document.getElementById('kpi-days').textContent = (isAnime ? s.days_watched : s.days_read) ?? '0.0';
-      document.getElementById('kpi-mean').textContent = Number(s.mean_score || 0).toFixed(2);
-      document.getElementById('kpi-entries').textContent = formatNumber(s.total_entries);
-      document.getElementById('kpi-units-label').textContent = isAnime ? 'Épisodes vus' : 'Chapitres lus';
-      document.getElementById('kpi-units').textContent = formatNumber(isAnime ? s.episodes_watched : s.chapters_read);
-      document.getElementById('kpi-rewatch-label').textContent = isAnime ? 'Rewatchs' : 'Rereads';
-      document.getElementById('kpi-rewatch').textContent = formatNumber(isAnime ? s.rewatched : s.reread);
-
-      const cur = (isAnime ? s.watching : s.reading) || 0;
-      const comp = s.completed || 0;
-      const hold = s.on_hold || 0;
-      const drop = s.dropped || 0;
-      const plan = (isAnime ? s.plan_to_watch : s.plan_to_read) || 0;
-      const total = cur + comp + hold + drop + plan;
-
-      document.getElementById('stat-sum-badge').textContent = `${formatNumber(total)} titres`;
-      document.getElementById('leg-watching').textContent = formatNumber(cur);
-      document.getElementById('leg-completed').textContent = formatNumber(comp);
-      document.getElementById('leg-onhold').textContent = formatNumber(hold);
-      document.getElementById('leg-dropped').textContent = formatNumber(drop);
-      document.getElementById('leg-plan').textContent = formatNumber(plan);
-
-      const pct = v => (total > 0 ? ((v / total) * 100).toFixed(2) + '%' : '0%');
-      document.getElementById('seg-watching').style.width = pct(cur);
-      document.getElementById('seg-completed').style.width = pct(comp);
-      document.getElementById('seg-onhold').style.width = pct(hold);
-      document.getElementById('seg-dropped').style.width = pct(drop);
-      document.getElementById('seg-plan').style.width = pct(plan);
-    }
-
-    function switchFavCategory(cat) {
-      state.favCategory = cat;
-      ['anime', 'manga', 'characters'].forEach(c => {
-        const btn = document.getElementById(`fav-tab-${c}`);
-        btn.className = c === cat
-          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition cursor-pointer'
-          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
-      });
-      renderFavorites();
-    }
-
-    function renderFavorites() {
-      const fav = state.favorites || { anime: [], manga: [], characters: [] };
-      document.getElementById('count-fav-anime').textContent = (fav.anime || []).length;
-      document.getElementById('count-fav-manga').textContent = (fav.manga || []).length;
-      document.getElementById('count-fav-characters').textContent = (fav.characters || []).length;
-
-      const list = fav[state.favCategory] || [];
-      const grid = document.getElementById('favorites-grid');
-
-      if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full rounded-xl bg-base-bg border border-base-border p-8 text-center text-xs text-slate-300">Aucun favori dans cette catégorie pour ce profil.</div>`;
-        return;
-      }
-
-      grid.innerHTML = list.map(item => {
-        const img = item.images?.webp?.image_url || item.images?.jpg?.image_url || 'https://placehold.co/180x250/111827/38BDF8?text=FAV';
-        const title = item.title || item.name || 'Favori';
-        return `
-          <a href="${escapeHtml(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="group rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border overflow-hidden flex flex-col transition">
-            <div class="aspect-[3/4] w-full overflow-hidden bg-slate-900 relative">
-              <img src="${escapeHtml(img)}" onerror="this.src='https://placehold.co/180x250/111827/38BDF8?text=FAV'" alt="${escapeHtml(title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-              ${item.start_year ? `<span class="absolute bottom-2 right-2 text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-black/85 text-white">${item.start_year}</span>` : ''}
-            </div>
-            <div class="p-3 flex-1 flex items-center">
-              <h4 class="text-xs font-semibold text-slate-100 group-hover:text-sky-300 transition line-clamp-2 leading-snug">${escapeHtml(title)}</h4>
-            </div>
-          </a>
-        `;
-      }).join('');
-    }
-
-    function filterUpdates(type) {
-      state.updatesFilter = type;
-      ['all', 'Anime', 'Manga'].forEach(t => {
-        const btn = document.getElementById(`upd-filter-${t}`);
-        btn.className = t === type
-          ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition cursor-pointer'
-          : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
-      });
-      renderUpdatesAndHistory();
-    }
-
-    function renderUpdatesAndHistory() {
-      const updatesEl = document.getElementById('recent-updates-grid');
-      const historyEl = document.getElementById('recent-history-list');
-
-      const rawAll = [
-        ...(state.updates?.anime || []).map(x => ({ ...x, kind: 'Anime' })),
-        ...(state.updates?.manga || []).map(x => ({ ...x, kind: 'Manga' }))
-      ].sort((a, b) => new Date(b.date) - new Date(a.date));
-
-      document.getElementById('updates-count-badge').textContent = rawAll.length;
-
-      const filtered = state.updatesFilter === 'all'
-        ? rawAll
-        : rawAll.filter(x => x.kind === state.updatesFilter);
-
-      if (filtered.length === 0) {
-        updatesEl.innerHTML = `<div class="col-span-full rounded-xl bg-base-bg border border-base-border p-8 text-center text-xs text-slate-300">Aucune mise à jour récente disponible.</div>`;
-      } else {
-        updatesEl.innerHTML = filtered.map(u => {
-          const entry = u.entry || {};
-          const img = entry.images?.webp?.image_url || entry.images?.jpg?.image_url || 'https://placehold.co/100x140/111827/38BDF8?text=MAL';
-          const prog = u.kind === 'Anime'
-            ? `Ép. ${u.episodes_seen ?? '?'} / ${u.episodes_total ?? '?'}`
-            : `Ch. ${u.chapters_read ?? '?'} / ${u.chapters_total ?? '?'}`;
-
-          return `
-            <a href="${escapeHtml(entry.url || '#')}" target="_blank" rel="noopener noreferrer" class="group flex gap-3.5 p-3.5 rounded-xl bg-base-bg hover:bg-base-elevated border border-base-border transition">
-              <img src="${escapeHtml(img)}" onerror="this.src='https://placehold.co/100x140/111827/38BDF8?text=MAL'" alt="" class="w-16 h-24 rounded-lg object-cover shrink-0 bg-slate-900" />
-              <div class="min-w-0 flex-1 flex flex-col justify-between">
-                <div>
-                  <div class="flex items-center gap-2 mb-1">
-                    <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded ${u.kind === 'Anime' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}">${u.kind}</span>
-                    <span class="text-xs font-medium text-slate-300 truncate">${translateStatusFr(u.status)}</span>
-                  </div>
-                  <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition line-clamp-2 leading-snug">${escapeHtml(entry.title || 'Titre')}</h4>
-                </div>
-                <div class="flex items-center justify-between pt-2 border-t border-base-border text-xs">
-                  <span class="font-mono text-slate-300">${prog}</span>
-                  <span class="font-bold ${u.score ? 'text-amber-300' : 'text-slate-400'}">${u.score ? '★ ' + u.score + '/10' : 'Non noté'}</span>
-                </div>
-              </div>
-            </a>
-          `;
-        }).join('');
-      }
-
-      if (!state.history || state.history.length === 0) {
-        historyEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-300">Aucun historique récent disponible.</div>`;
-      } else {
-        historyEl.innerHTML = state.history.slice(0, 12).map(h => `
-          <a href="${escapeHtml(h.entry?.url || '#')}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-3 p-3.5 hover:bg-base-elevated transition">
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-white truncate">${escapeHtml(h.entry?.name || 'Entrée')}</p>
-              <p class="text-[11px] text-slate-400 mt-0.5">${formatRelativeTimeFr(h.date)}</p>
-            </div>
-            <span class="shrink-0 px-2.5 py-1 rounded-lg bg-base-surface border border-base-border text-sky-300 font-mono text-xs font-bold">+${h.increment}</span>
-          </a>
-        `).join('');
-      }
-    }
-
-    /**
-     * Explorateur API & Console
-     */
-    function applyApiPreset(preset) {
-      const u = encodeURIComponent(state.username || 'Xinil');
-      const input = document.getElementById('explorer-url');
-      if (preset === 'full') input.value = `https://api.jikan.moe/v4/users/${u}/full`;
-      if (preset === 'statistics') input.value = `https://api.jikan.moe/v4/users/${u}/statistics`;
-      if (preset === 'favorites') input.value = `https://api.jikan.moe/v4/users/${u}/favorites`;
-      if (preset === 'history') input.value = `https://api.jikan.moe/v4/users/${u}/history`;
-      if (preset === 'top') input.value = `https://api.jikan.moe/v4/top/anime?limit=5`;
-      runExplorerRequest();
-    }
-
-    async function runExplorerRequest() {
-      const url = document.getElementById('explorer-url').value.trim();
-      if (!url) return;
-
-      const btn = document.getElementById('explorer-run-btn');
-      const statusEl = document.getElementById('explorer-status-badge');
-      const latencyEl = document.getElementById('explorer-latency-badge');
-      const viewer = document.getElementById('explorer-json-viewer');
-
-      btn.disabled = true;
-      btn.classList.add('opacity-60');
-      statusEl.textContent = 'En cours...';
-      statusEl.className = 'text-amber-300';
-
-      try {
-        const res = await trackedFetch(url);
-        state.lastExplorerData = res.data;
-        statusEl.textContent = `${res.status} OK`;
-        statusEl.className = 'text-emerald-300';
-        latencyEl.textContent = `${res.latency} ms`;
-        viewer.innerHTML = syntaxHighlightJson(res.data);
-      } catch (err) {
-        const errObj = err.data || { error: err.message };
-        state.lastExplorerData = errObj;
-        statusEl.textContent = err.status ? `${err.status} Erreur` : 'Erreur réseau';
-        statusEl.className = 'text-rose-300';
-        latencyEl.textContent = '— ms';
-        viewer.innerHTML = syntaxHighlightJson(errObj);
-      } finally {
-        btn.disabled = false;
-        btn.classList.remove('opacity-60');
-      }
-    }
-
-    function pushHttpLog(entry) {
-      state.httpLogs.unshift(entry);
-      if (state.httpLogs.length > 30) state.httpLogs.pop();
-      document.getElementById('logs-count-badge').textContent = state.httpLogs.length;
-      renderHttpLogs();
-    }
-
-    function clearHttpLogs() {
-      state.httpLogs = [];
-      document.getElementById('logs-count-badge').textContent = '0';
-      renderHttpLogs();
-    }
-
-    function renderHttpLogs() {
-      const container = document.getElementById('http-console-list');
-      if (state.httpLogs.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucune requête enregistrée.</div>`;
-        return;
-      }
-
-      container.innerHTML = state.httpLogs.map(log => {
-        const ok = log.status >= 200 && log.status < 300;
-        const badge = ok
-          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-          : 'bg-rose-500/20 text-rose-300 border border-rose-500/30';
-
-        return `
-          <div class="px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-base-elevated/40 transition">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-xs font-bold font-mono text-sky-300">${log.method}</span>
-              <span class="text-xs font-mono px-2 py-0.5 rounded ${badge}">${log.status}</span>
-              <span class="text-xs font-mono text-slate-200 truncate">${escapeHtml(log.url)}</span>
-            </div>
-            <div class="flex items-center gap-3 text-xs font-mono text-slate-400 shrink-0">
-              <span>${log.latency} ms</span>
-              <span>${log.time}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function switchTab(tab) {
-      state.activeTab = tab;
-      ['overview', 'updates', 'api'].forEach(t => {
-        const btn = document.getElementById(`tab-btn-${t}`);
-        const panel = document.getElementById(`panel-${t}`);
-        if (t === tab) {
-          btn.className = 'px-4 py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-300 whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
-          panel.classList.remove('hidden');
-        } else {
-          btn.className = 'px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap inline-flex items-center gap-2 transition cursor-pointer';
-          panel.classList.add('hidden');
-        }
-      });
-      lucide.createIcons();
-    }
-
-    function showErrorBanner(err, username) {
-      const banner = document.getElementById('error-banner');
-      const title = document.getElementById('error-title');
-      const msg = document.getElementById('error-message');
-
-      banner.classList.remove('hidden');
-      if (err.status === 404) {
-        title.textContent = `Profil « ${username} » introuvable (404)`;
-        msg.textContent = 'Vérifiez l’orthographe du pseudo MyAnimeList ou essayez avec l’exemple « Xinil ».';
-      } else if (err.status === 429) {
-        title.textContent = 'Trop de requêtes simultanées (429)';
-        msg.textContent = 'L’API publique Jikan limite temporairement les appels. Patientez 2 secondes puis réessayez.';
-      } else {
-        title.textContent = 'Impossible de charger les données';
-        msg.textContent = err.message || 'Une erreur réseau est survenue.';
-      }
-      lucide.createIcons();
-    }
-
-    function hideErrorBanner() {
-      document.getElementById('error-banner').classList.add('hidden');
-    }
-
-    function toggleSkeleton(isLoading) {
-      const sk = document.getElementById('loading-skeleton');
-      const content = document.getElementById('dashboard-content');
-      const btn = document.getElementById('load-btn');
-      if (isLoading) {
-        sk.classList.remove('hidden');
-        content.classList.add('hidden');
-        btn.disabled = true;
-        btn.classList.add('opacity-70');
-      } else {
-        sk.classList.add('hidden');
-        content.classList.remove('hidden');
-        btn.disabled = false;
-        btn.classList.remove('opacity-70');
-      }
-    }
-
-    function translateStatusFr(status) {
-      if (!status) return 'Inconnu';
-      const s = status.toLowerCase().replace(/[\s-]+/g, '_');
-      const map = {
-        watching: 'En cours',
-        reading: 'En cours',
-        completed: 'Terminé',
-        on_hold: 'En pause',
-        dropped: 'Abandonné',
-        plan_to_watch: 'Prévu',
-        plan_to_read: 'Prévu'
-      };
-      return map[s] || status;
-    }
-
-    function formatDateFr(str) {
-      if (!str) return '—';
-      try {
-        return new Date(str).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-      } catch {
-        return str;
-      }
-    }
-
-    function formatRelativeTimeFr(str) {
-      if (!str) return '—';
-      try {
-        const d = new Date(str);
-        const mins = Math.floor((Date.now() - d.getTime()) / 60000);
-        if (mins >= 0 && mins < 60) return `Il y a ${mins} min`;
-        const hrs = Math.floor(mins / 60);
-        if (hrs >= 0 && hrs < 24) return `Il y a ${hrs} h`;
-        return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-      } catch {
-        return str;
-      }
-    }
-
-    function formatNumber(n) {
-      return Number(n || 0).toLocaleString('fr-FR');
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function syntaxHighlightJson(obj) {
-      const str = escapeHtml(JSON.stringify(obj, null, 2));
-      return str.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (m) => {
-        let cls = 'json-number';
-        if (/^"/.test(m)) cls = /:$/.test(m) ? 'json-key' : 'json-string';
-        else if (/true|false/.test(m)) cls = 'json-boolean';
-        else if (/null/.test(m)) cls = 'json-null';
-        return `<span class="${cls}">${m}</span>`;
-      });
-    }
-
-    function copyJsonPayload() {
-      const text = JSON.stringify(state.lastExplorerData, null, 2);
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Réponse JSON copiée !', 'success');
-      } catch {
-        showToast('Impossible de copier le JSON', 'error');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const styles = {
-        success: 'bg-emerald-950 border-emerald-500/50 text-emerald-200',
-        error: 'bg-rose-950 border-rose-500/50 text-rose-200',
-        info: 'bg-slate-900 border-sky-400/50 text-sky-100'
-      };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => el.remove(), 300);
-      }, 2800);
-    }
-  </script>
+<body>
+<header>
+ <h1>📺 Mon MyAnimeList</h1>
+ <form id="uf" class="row" style="margin:0"><input id="user" placeholder="Pseudo MyAnimeList (ex. Xinil)" aria-label="Pseudo MyAnimeList" autocomplete="off"><button>Charger</button></form>
+ <button id="badge" class="badge ko" title="Cliquer pour retester la connexion">API MAL v2 : test…</button>
+ <button id="thB">☀ Thème Clair</button>
+</header>
+<main>
+ <nav id="tabs">
+  <button data-t="ov" class="on">Vue d'ensemble</button>
+  <button data-t="ls">Ma Liste</button>
+  <button data-t="se">Recherche &amp; Classement</button>
+  <button data-t="ex">Explorateur API</button>
+ </nav>
+ <div class="row"><label for="kind">Type :</label><select id="kind"><option value="anime">Anime</option><option value="manga">Manga</option></select></div>
+ <section id="ov"></section>
+ <section id="ls" hidden></section>
+ <section id="se" hidden></section>
+ <section id="ex" hidden></section>
+</main>
+<dialog id="dlg"><div id="dc"></div><form method="dialog" style="clear:both;margin-top:1rem"><button>Fermer</button></form></dialog>
+
+<!-- Configuration de l'API : voir config.js (aucune clé ni URL dans cette page) -->
+<script src="config.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+const MAL="https://api.myanimelist.net/v2", PAGE=48;
+const CFG=window.MAL_CONFIG||{};
+const WORKER=String(CFG.WORKER_URL||"").trim().replace(/\/+$/,"");
+const configured=()=>/^https:\/\//.test(WORKER)&&!/VOTRE-COMPTE/.test(WORKER);
+const ST={
+ anime:{watching:"En cours",completed:"Terminés",on_hold:"En pause",dropped:"Abandonné",plan_to_watch:"À voir"},
+ manga:{reading:"En cours",completed:"Terminés",on_hold:"En pause",dropped:"Abandonné",plan_to_read:"À lire"}};
+const COL=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)"];
+const FIELDS={anime:"list_status,num_episodes,mean,media_type,status,genres",manga:"list_status,num_chapters,num_volumes,mean,media_type,genres"};
+let user="",lists={},tab="ov",logs=[],lastJson="",cur=[],shown=PAGE;
+const kind=()=>$("#kind").value;
+
+/* Thème */
+function setTheme(t){document.documentElement.dataset.theme=t;ls("mal_theme",t);$("#thB").textContent=t==="dark"?"☀ Thème Clair":"🌙 Thème Sombre"}
+setTheme(ls("mal_theme")==="light"?"light":"dark");
+$("#thB").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+/* API (via le Worker défini dans config.js) */
+async function api(path){
+ const t0=performance.now();let status=0,data=null;
+ try{
+  if(!configured())throw new Error("URL du Worker non configurée : modifiez config.js.");
+  const r=await fetch(WORKER+path,{headers:{Accept:"application/json"}});
+  status=r.status;const tx=await r.text();
+  try{data=JSON.parse(tx)}catch{data={raw:tx}}
+ }catch(e){data={error:String(e.message||e)}}
+ logs.unshift({path,status,ms:Math.round(performance.now()-t0),at:new Date().toLocaleTimeString("fr-FR")});
+ logs=logs.slice(0,50);if(tab==="ex")renderLog();
+ return{status,data};
+}
+const errTxt=r=>r.data?.message||r.data?.error||("HTTP "+(r.status||"réseau"));
+function badge(ok,txt){const b=$("#badge");b.className="badge "+(ok?"ok":"ko");b.textContent="API MAL v2 : "+txt}
+async function ping(){
+ if(!configured()){badge(false,"config.js à renseigner");return}
+ badge(false,"test en cours…");
+ const r=await api("/anime/ranking?ranking_type=all&limit=1");
+ r.status===200?badge(true,"connectée"):badge(false,"erreur "+(r.status||"réseau"));
+}
+$("#badge").onclick=ping;
+async function fetchAll(k){
+ let path=`/users/${encodeURIComponent(user)}/${k}list?fields=${FIELDS[k]}&limit=1000&nsfw=true`,out=[],n=0;
+ while(path&&n++<10){
+  const r=await api(path);
+  if(r.status!==200)throw new Error(errTxt(r));
+  out=out.concat(r.data.data||[]);
+  path=r.data.paging?.next?r.data.paging.next.replace(MAL,""):"";
+ }
+ return out;
+}
+async function ensure(k){if(!lists[k])lists[k]=await fetchAll(k);return lists[k]}
+
+/* Navigation */
+$$("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;$$("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+ ["ov","ls","se","ex"].forEach(i=>$("#"+i).hidden=i!==tab);render()});
+$("#kind").onchange=()=>{shown=PAGE;render()};
+$("#uf").onsubmit=e=>{e.preventDefault();user=$("#user").value.trim();lists={};shown=PAGE;
+ if(user){ls("mal_user",user);history.replaceState(null,"","?u="+encodeURIComponent(user))}render()};
+const msg=(t,e)=>`<div class="msg ${e?"err":""}">${esc(t)}</div>`;
+const skel=()=>`<div class="grid">${"<div class='sk'></div>".repeat(8)}</div>`;
+
+async function render(){
+ if(tab==="se")return renderSearch();
+ if(tab==="ex")return renderExplorer();
+ const el=$("#"+tab);
+ if(!configured()){el.innerHTML=msg("Ouvrez config.js et renseignez WORKER_URL avec l'adresse de votre Cloudflare Worker.",1);return}
+ if(!user){el.innerHTML=msg("Saisissez un pseudo MyAnimeList pour commencer.");return}
+ el.innerHTML=skel();
+ try{await ensure(kind())}catch(e){el.innerHTML=msg("Impossible de charger la liste de « "+user+" » : "+e.message+". La liste doit être publique.",1);return}
+ tab==="ov"?renderOv():renderList();
+}
+
+/* Vue d'ensemble */
+function renderOv(){
+ const k=kind(),L=lists[k],A=k==="anime",st=ST[k];
+ const scored=L.filter(x=>x.list_status.score>0);
+ const avg=scored.length?(scored.reduce((a,x)=>a+x.list_status.score,0)/scored.length).toFixed(2):"–";
+ const sum=f=>L.reduce((a,x)=>a+(x.list_status[f]||0),0);
+ const cnt=Object.keys(st).map(s=>[s,L.filter(x=>x.list_status.status===s).length]);
+ const done=cnt.find(c=>c[0]==="completed")[1];
+ const prog=A?[sum("num_episodes_watched"),"épisodes vus"]:[sum("num_chapters_read"),`chapitres lus (${sum("num_volumes_read")} volumes)`];
+ const dist=Array.from({length:10},(_,i)=>scored.filter(x=>x.list_status.score===i+1).length),mx=Math.max(1,...dist);
+ const g={};L.forEach(x=>(x.node.genres||[]).forEach(o=>g[o.name]=(g[o.name]||0)+1));
+ const top=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ $("#ov").innerHTML=`<div class="kpis">
+  <div class="kpi"><b>${L.length}</b><span>Total d'entrées</span></div>
+  <div class="kpi"><b>${avg}</b><span>Note moyenne attribuée (/10)</span></div>
+  <div class="kpi"><b>${prog[0]}</b><span>${esc(prog[1])}</span></div>
+  <div class="kpi"><b>${done}</b><span>Œuvres terminées</span></div></div>
+  <div class="panel" style="margin-top:1rem"><h2 style="margin-top:0">Répartition par statut</h2>
+  <div class="bar" role="img" aria-label="Répartition par statut">${cnt.map((c,i)=>c[1]?`<span style="width:${c[1]/L.length*100}%;background:${COL[i]}" title="${esc(st[c[0]])} : ${c[1]}"></span>`:"").join("")}</div>
+  <div class="legend">${cnt.map((c,i)=>`<span><i class="dot" style="background:${COL[i]}"></i>${esc(st[c[0]])} : <b>${c[1]}</b> (${Math.round(c[1]/L.length*100)} %)</span>`).join("")}</div></div>
+  <div class="two"><div class="panel"><h2 style="margin-top:0">Distribution des notes</h2>
+  <div class="hist">${dist.map((n,i)=>`<div><span>${n}</span><i style="height:${n/mx*100}%"></i><span class="mu">${i+1}</span></div>`).join("")}</div></div>
+  <div class="panel"><h2 style="margin-top:0">Genres les plus présents</h2><div class="chips">${top.map(([n,c])=>`<span>${esc(n)} · ${c}</span>`).join("")||'<span class="mu">Aucun genre</span>'}</div></div></div>`;
+}
+
+/* Ma liste */
+const LF={q:"",s:"",o:"score"};
+function renderList(){
+ const k=kind(),st=ST[k];
+ $("#ls").innerHTML=`<div class="row">
+  <input id="lq" placeholder="Rechercher par titre" aria-label="Rechercher par titre" value="${esc(LF.q)}">
+  <select id="lsf" aria-label="Filtre statut"><option value="">Tous les statuts</option>${Object.entries(st).map(([a,b])=>`<option value="${a}" ${LF.s===a?"selected":""}>${esc(b)}</option>`).join("")}</select>
+  <select id="lso" aria-label="Tri">${[["score","Tri : note"],["prog","Tri : progression"],["upd","Tri : dernière mise à jour"],["title","Tri : titre"]].map(([a,b])=>`<option value="${a}" ${LF.o===a?"selected":""}>${b}</option>`).join("")}</select>
+  <button id="csv">Exporter CSV</button><span class="mu" id="lc"></span></div><div class="grid" id="lg"></div><div class="row" id="more"></div>`;
+ const A=k==="anime",pr=x=>A?x.list_status.num_episodes_watched||0:x.list_status.num_chapters_read||0;
+ const draw=reset=>{
+  if(reset)shown=PAGE;
+  LF.q=$("#lq").value;LF.s=$("#lsf").value;LF.o=$("#lso").value;
+  cur=lists[k].filter(x=>(!LF.s||x.list_status.status===LF.s)&&x.node.title.toLowerCase().includes(LF.q.toLowerCase()));
+  const srt={score:(a,b)=>b.list_status.score-a.list_status.score,prog:(a,b)=>pr(b)-pr(a),
+   upd:(a,b)=>new Date(b.list_status.updated_at)-new Date(a.list_status.updated_at),title:(a,b)=>a.node.title.localeCompare(b.node.title)};
+  cur.sort(srt[LF.o]);$("#lc").textContent=cur.length+" résultat(s)";
+  $("#lg").innerHTML=cur.slice(0,shown).map((x,i)=>{
+   const n=x.node,l=x.list_status,tot=A?n.num_episodes:n.num_chapters,p=pr(x),pct=tot?Math.min(100,p/tot*100):0;
+   const img=safeUrl(n.main_picture?.large||n.main_picture?.medium);
+   return `<button class="item" data-i="${i}" aria-label="Détails : ${esc(n.title)}">${img?`<img loading="lazy" src="${esc(img)}" alt="">`:""}<div>
+    <h3>${esc(n.title)}</h3><span class="tag">${esc(st[l.status]||l.status)}</span> · ${l.score?esc(l.score)+"/10":"non noté"}
+    <br><span class="mu">${A?"Épisodes":"Chapitres"} : ${esc(p)}/${tot?esc(tot):"?"}${A?"":" · Vol. "+esc(l.num_volumes_read||0)}</span>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <span class="mu">${esc(String(n.media_type||"").toUpperCase())}${n.mean?" · ★ "+esc(n.mean):""}<br>MàJ ${l.updated_at?esc(new Date(l.updated_at).toLocaleDateString("fr-FR")):"–"}</span></div></button>`}).join("")||msg("Aucune entrée.");
+  $("#more").innerHTML=cur.length>shown?`<button id="mb">Afficher plus (${cur.length-shown} restants)</button>`:"";
+  if($("#mb"))$("#mb").onclick=()=>{shown+=PAGE;draw()};
+  $$("#lg .item").forEach(b=>b.onclick=()=>detail(cur[b.dataset.i],k));
+ };
+ ["lq","lsf","lso"].forEach(i=>$("#"+i).oninput=()=>draw(true));
+ $("#csv").onclick=()=>{
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const rows=[["id","titre","statut","note","progression","mis_a_jour"],...cur.map(x=>[x.node.id,x.node.title,x.list_status.status,x.list_status.score,pr(x),x.list_status.updated_at])];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));
+  a.download=`mal_${user}_${k}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ draw();
+}
+function detail(x,k){
+ const n=x.node,l=x.list_status,A=k==="anime",img=safeUrl(n.main_picture?.large||n.main_picture?.medium);
+ $("#dc").innerHTML=`<h2 style="margin-top:0">${esc(n.title)}</h2>${img?`<img src="${esc(img)}" alt="">`:""}
+  <p><b>${esc(ST[k][l.status]||l.status)}</b> · Note : ${l.score?esc(l.score)+"/10":"non noté"}<br>
+  ${A?"Épisodes vus":"Chapitres lus"} : ${esc(A?l.num_episodes_watched:l.num_chapters_read)} / ${esc((A?n.num_episodes:n.num_chapters)||"?")}
+  ${A?"":"<br>Volumes lus : "+esc(l.num_volumes_read||0)}<br>Type : ${esc(String(n.media_type||"").toUpperCase())} · Note MAL : ${n.mean?esc(n.mean):"–"}
+  <br>Dernière mise à jour : ${l.updated_at?esc(new Date(l.updated_at).toLocaleString("fr-FR")):"–"}</p>
+  <div class="chips">${(n.genres||[]).map(g=>`<span>${esc(g.name)}</span>`).join("")}</div>
+  <p><a href="https://myanimelist.net/${k}/${encodeURIComponent(String(n.id))}" target="_blank" rel="noopener noreferrer">Voir sur MyAnimeList ↗</a></p>`;
+ $("#dlg").showModal();
+}
+
+/* Recherche & classement */
+function card(n,extra){
+ const img=safeUrl(n.main_picture?.large||n.main_picture?.medium),A=n._k==="anime",tot=A?n.num_episodes:n.num_chapters;
+ return `<article class="item">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(n.title)}">`:""}<div><h3>${extra?esc(extra)+" ":""}${esc(n.title)}</h3>
+ <span class="mu">${esc(String(n.media_type||"").toUpperCase())} · ★ ${n.mean?esc(n.mean):"–"}<br>${A?"Épisodes":"Chapitres"} : ${tot?esc(tot):"?"}${n.status?"<br>"+esc(n.status.replace(/_/g," ")):""}</span></div></article>`;
+}
+function renderSearch(){
+ if(!configured()){$("#se").innerHTML=msg("Renseignez WORKER_URL dans config.js.",1);return}
+ $("#se").innerHTML=`<form id="sf" class="row"><input id="sq" placeholder="Rechercher dans le catalogue officiel" aria-label="Recherche catalogue" required minlength="3"><button>Rechercher</button></form>
+  <div id="sr"></div><h2>🏆 Top 10 officiel (anime)</h2><div id="rk" class="grid">${msg("Chargement…")}</div>`;
+ $("#sf").onsubmit=async e=>{e.preventDefault();const k=kind(),q=$("#sq").value.trim();
+  $("#sr").innerHTML=skel();
+  const f=k==="anime"?"id,title,main_picture,mean,num_episodes,media_type,status":"id,title,main_picture,mean,num_chapters,media_type,status";
+  const r=await api(`/${k}?q=${encodeURIComponent(q)}&limit=12&fields=${f}`);
+  if(r.status!==200){$("#sr").innerHTML=msg("Erreur : "+errTxt(r),1);return}
+  const d=(r.data.data||[]).map(x=>({...x.node,_k:k}));
+  $("#sr").innerHTML=`<h2>Résultats (${d.length})</h2><div class="grid">${d.map(n=>card(n)).join("")||msg("Aucun résultat.")}</div>`};
+ api("/anime/ranking?ranking_type=all&limit=10&fields=id,title,main_picture,mean,rank,num_episodes").then(r=>{
+  $("#rk").innerHTML=r.status===200?(r.data.data||[]).map(x=>card({...x.node,_k:"anime"},"#"+x.ranking?.rank)).join(""):msg("Erreur : "+errTxt(r),1)});
+}
+
+/* Explorateur */
+function hl(obj){
+ const t=JSON.stringify(obj,null,2).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+ return t.replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,m=>{
+  let c="n";if(m[0]==='"')c=/:$/.test(m)?"k":"s";else if(/true|false|null/.test(m))c="b";return `<span class="${c}">${m}</span>`});
+}
+function renderLog(){
+ const el=$("#lg2");if(!el)return;
+ el.innerHTML=`<tr><th>Heure</th><th>Requête GET</th><th>Statut</th><th>Temps</th></tr>`+logs.map(l=>`<tr><td>${esc(l.at)}</td><td>${esc(l.path)}</td><td style="color:${l.status===200?"var(--ok)":"var(--ko)"}">${esc(l.status||"réseau")}</td><td>${esc(l.ms)} ms</td></tr>`).join("");
+}
+function renderExplorer(){
+ const u=encodeURIComponent(user||"Xinil");
+ const sc=[["Animelist",`/users/${u}/animelist?fields=list_status,num_episodes,mean,media_type,status&limit=10`],
+  ["Mangalist",`/users/${u}/mangalist?fields=list_status,num_chapters,num_volumes,mean,media_type&limit=10`],
+  ["Classement",`/anime/ranking?ranking_type=all&limit=10&fields=id,title,main_picture,mean,rank,num_episodes`]];
+ $("#ex").innerHTML=`<div class="row">${sc.map((s,i)=>`<button data-i="${i}">${esc(s[0])}</button>`).join("")}</div>
+  <form id="ef" class="row"><span class="mu">GET</span><input id="ep" style="flex:1;min-width:240px" value="/anime/ranking?ranking_type=all&limit=3" aria-label="Chemin GET"><button>Envoyer</button><button type="button" id="cp">Copier le JSON</button></form>
+  <pre id="jv" aria-live="polite">// La réponse JSON s'affichera ici</pre>
+  <h2>Journal des requêtes HTTP</h2><div class="panel" style="overflow:auto"><table id="lg2"></table></div>`;
+ const go=async p=>{p=p.startsWith("/")?p:"/"+p;$("#ep").value=p;$("#jv").textContent="Chargement…";const r=await api(p);
+  lastJson=JSON.stringify(r.data,null,2);$("#jv").innerHTML=`<span class="mu">// HTTP ${esc(r.status||"réseau")}</span>\n`+hl(r.data)};
+ $$("#ex [data-i]").forEach(b=>b.onclick=()=>go(sc[b.dataset.i][1]));
+ $("#ef").onsubmit=e=>{e.preventDefault();go($("#ep").value.trim())};
+ $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(lastJson);$("#cp").textContent="Copié ✓"}catch{$("#cp").textContent="Échec"}setTimeout(()=>$("#cp").textContent="Copier le JSON",1500)};
+ renderLog();
+}
+
+/* Démarrage : ?u=pseudo > dernier pseudo > DEFAULT_USER de config.js */
+user=(new URLSearchParams(location.search).get("u")||ls("mal_user")||CFG.DEFAULT_USER||"").trim();
+$("#user").value=user;
+ping();render();
+</script>
 </body>
 </html>
