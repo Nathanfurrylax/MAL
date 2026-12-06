@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord MyAnimeList</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📺%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0d12;--card:#161a23;--bd:#3a4256;--tx:#fff;--mu:#c3cadb;--ac:#6cb4ff;--ok:#4ade80;--ko:#ff6b6b;--c1:#4ade80;--c2:#6cb4ff;--c3:#fbbf24;--c4:#ff6b6b;--c5:#c4a7ff}
+[data-theme=light]{--bg:#fff;--card:#f3f4f7;--bd:#222;--tx:#000;--mu:#2b2f3a;--ac:#0046b8;--ok:#006b2e;--ko:#b00020;--c1:#0a7a35;--c2:#0046b8;--c3:#8a5a00;--c4:#b00020;--c5:#5b2bb5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;padding:.8rem 1rem;border-bottom:2px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:1.1rem;margin:0 .5rem 0 0}main{max-width:1100px;margin:auto;padding:1rem}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:8px;padding:.45rem .7rem}
+button{cursor:pointer;font-weight:600}button:hover,button.on{border-color:var(--ac);color:var(--ac)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.badge{border-radius:99px;font-size:.85rem;font-weight:700;cursor:default}
+.badge.ok{border-color:var(--ok);color:var(--ok)}.badge.ko{border-color:var(--ko);color:var(--ko)}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem}
+.kpi,.panel{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:1rem}
+.kpi b{display:block;font-size:1.8rem;color:var(--ac)}.kpi span,.mu{color:var(--mu)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-top:1rem}
+.bar{display:flex;height:22px;border-radius:99px;overflow:hidden;border:2px solid var(--bd);margin:1rem 0 .6rem}
+.legend{display:flex;flex-wrap:wrap;gap:1rem}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:.4rem}
+.hist{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:.8rem}
+.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.75rem}
+.hist i{display:block;width:100%;background:var(--ac);border-radius:4px 4px 0 0;min-height:2px}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}.chips span{border:2px solid var(--bd);border-radius:99px;padding:.15rem .7rem;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:.8rem}
+.item{background:var(--card);border:2px solid var(--bd);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;padding:0;text-align:left;font-weight:400}
+.item img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#888}.item>div{padding:.5rem;font-size:.85rem}
+.item h3{margin:0 0 .3rem;font-size:.9rem;line-height:1.25}.tag{font-weight:700}
+.prog{height:6px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:.3rem}.prog i{display:block;height:100%;background:var(--ac)}
+.sk{height:260px;border-radius:10px;background:linear-gradient(90deg,var(--card),var(--bd),var(--card));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+dialog{background:var(--bg);color:var(--tx);border:2px solid var(--ac);border-radius:12px;max-width:560px;width:92%}
+dialog img{width:130px;border-radius:8px;float:left;margin:0 1rem .5rem 0}dialog a{color:var(--ac);font-weight:700}
+.msg{padding:1rem;border:2px dashed var(--bd);border-radius:10px;color:var(--mu)}.err{border-color:var(--ko);color:var(--ko)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <h1>📺 Mon MyAnimeList</h1>
+ <label for="user" class="mu">Profil :</label><select id="user" aria-label="Profil MyAnimeList"></select>
+ <span id="badge" class="badge ko" style="padding:.25rem .6rem;border:2px solid var(--bd)">Données : chargement…</span>
+ <button id="thB">☀ Thème Clair</button>
+</header>
+<main>
+ <nav id="tabs">
+  <button data-t="ov" class="on">Vue d'ensemble</button>
+  <button data-t="ls">Ma Liste</button>
+  <button data-t="rk">Classement officiel</button>
+ </nav>
+ <div class="row"><label for="kind">Type :</label><select id="kind"><option value="anime">Anime</option><option value="manga">Manga</option></select></div>
+ <section id="ov"></section>
+ <section id="ls" hidden></section>
+ <section id="rk" hidden></section>
+</main>
+<dialog id="dlg"><div id="dc"></div><form method="dialog" style="clear:both;margin-top:1rem"><button>Fermer</button></form></dialog>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+const PAGE=48;
+const ST={
+ anime:{watching:"En cours",completed:"Terminés",on_hold:"En pause",dropped:"Abandonné",plan_to_watch:"À voir"},
+ manga:{reading:"En cours",completed:"Terminés",on_hold:"En pause",dropped:"Abandonné",plan_to_read:"À lire"}};
+const COL=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)"];
+let idx=null,user="",tab="ov",cache={},cur=[],shown=PAGE,rankings=null;
+const kind=()=>$("#kind").value;
+const msg=(t,e)=>`<div class="msg ${e?"err":""}">${esc(t)}</div>`;
+const skel=()=>`<div class="grid">${"<div class='sk'></div>".repeat(8)}</div>`;
+
+/* Thème */
+function setTheme(t){document.documentElement.dataset.theme=t;ls("mal_theme",t);$("#thB").textContent=t==="dark"?"☀ Thème Clair":"🌙 Thème Sombre"}
+setTheme(ls("mal_theme")==="light"?"light":"dark");
+$("#thB").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+/* Données : fichiers JSON générés par GitHub Actions (dossier data/) */
+async function getJson(p){
+ const r=await fetch("data/"+p,{cache:"no-cache"});
+ if(!r.ok)throw new Error(r.status===404?"fichier introuvable ("+p+")":"HTTP "+r.status);
+ return r.json();
+}
+async function getList(k){
+ const key=user+"."+k;
+ if(!cache[key])cache[key]=await getJson("users/"+encodeURIComponent(user)+"."+k+".json");
+ return cache[key];
+}
+
+/* Navigation */
+$$("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;$$("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+ ["ov","ls","rk"].forEach(i=>$("#"+i).hidden=i!==tab);render()});
+$("#kind").onchange=()=>{shown=PAGE;render()};
+$("#user").onchange=()=>{user=$("#user").value;ls("mal_user",user);history.replaceState(null,"","?u="+encodeURIComponent(user));shown=PAGE;render()};
+
+async function render(){
+ if(!idx)return;
+ if(tab==="rk")return renderRank();
+ const el=$("#"+tab);
+ if(!user){el.innerHTML=msg("Aucun profil disponible.");return}
+ const info=idx.users.find(u=>u.name===user);
+ el.innerHTML=skel();
+ try{await getList(kind())}catch(e){
+  el.innerHTML=msg(`Impossible de charger les données de « ${user} » : ${info?.error||e.message}. La liste MAL doit être publique.`,1);return}
+ tab==="ov"?renderOv():renderList();
+}
+
+/* Vue d'ensemble */
+async function renderOv(){
+ const k=kind(),L=await getList(k),A=k==="anime",st=ST[k];
+ const scored=L.filter(x=>x.score>0);
+ const avg=scored.length?(scored.reduce((a,x)=>a+x.score,0)/scored.length).toFixed(2):"–";
+ const prog=L.reduce((a,x)=>a+x.progress,0),vol=L.reduce((a,x)=>a+x.volumes_read,0);
+ const cnt=Object.keys(st).map(s=>[s,L.filter(x=>x.status===s).length]);
+ const done=cnt.find(c=>c[0]==="completed")[1];
+ const dist=Array.from({length:10},(_,i)=>scored.filter(x=>x.score===i+1).length),mx=Math.max(1,...dist);
+ const g={};L.forEach(x=>x.genres.forEach(n=>g[n]=(g[n]||0)+1));
+ const top=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ $("#ov").innerHTML=`<div class="kpis">
+  <div class="kpi"><b>${L.length}</b><span>Total d'entrées</span></div>
+  <div class="kpi"><b>${avg}</b><span>Note moyenne attribuée (/10)</span></div>
+  <div class="kpi"><b>${prog}</b><span>${A?"épisodes vus":`chapitres lus (${vol} volumes)`}</span></div>
+  <div class="kpi"><b>${done}</b><span>Œuvres terminées</span></div></div>
+  <div class="panel" style="margin-top:1rem"><h2 style="margin-top:0">Répartition par statut</h2>
+  <div class="bar" role="img" aria-label="Répartition par statut">${cnt.map((c,i)=>c[1]?`<span style="width:${c[1]/L.length*100}%;background:${COL[i]}" title="${esc(st[c[0]])} : ${c[1]}"></span>`:"").join("")}</div>
+  <div class="legend">${cnt.map((c,i)=>`<span><i class="dot" style="background:${COL[i]}"></i>${esc(st[c[0]])} : <b>${c[1]}</b> (${L.length?Math.round(c[1]/L.length*100):0} %)</span>`).join("")}</div></div>
+  <div class="two"><div class="panel"><h2 style="margin-top:0">Distribution des notes</h2>
+  <div class="hist">${dist.map((n,i)=>`<div><span>${n}</span><i style="height:${n/mx*100}%"></i><span class="mu">${i+1}</span></div>`).join("")}</div></div>
+  <div class="panel"><h2 style="margin-top:0">Genres les plus présents</h2><div class="chips">${top.map(([n,c])=>`<span>${esc(n)} · ${c}</span>`).join("")||'<span class="mu">Aucun genre</span>'}</div></div></div>`;
+}
+
+/* Ma liste */
+const LF={q:"",s:"",o:"score"};
+async function renderList(){
+ const k=kind(),st=ST[k],A=k==="anime",L=await getList(k);
+ $("#ls").innerHTML=`<div class="row">
+  <input id="lq" placeholder="Rechercher par titre" aria-label="Rechercher par titre" value="${esc(LF.q)}">
+  <select id="lsf" aria-label="Filtre statut"><option value="">Tous les statuts</option>${Object.entries(st).map(([a,b])=>`<option value="${a}" ${LF.s===a?"selected":""}>${esc(b)}</option>`).join("")}</select>
+  <select id="lso" aria-label="Tri">${[["score","Tri : note"],["prog","Tri : progression"],["upd","Tri : dernière mise à jour"],["title","Tri : titre"]].map(([a,b])=>`<option value="${a}" ${LF.o===a?"selected":""}>${b}</option>`).join("")}</select>
+  <button id="csv">Exporter CSV</button><span class="mu" id="lc"></span></div><div class="grid" id="lg"></div><div class="row" id="more"></div>`;
+ const draw=reset=>{
+  if(reset)shown=PAGE;
+  LF.q=$("#lq").value;LF.s=$("#lsf").value;LF.o=$("#lso").value;
+  cur=L.filter(x=>(!LF.s||x.status===LF.s)&&x.title.toLowerCase().includes(LF.q.toLowerCase()));
+  const srt={score:(a,b)=>b.score-a.score,prog:(a,b)=>b.progress-a.progress,
+   upd:(a,b)=>new Date(b.updated_at)-new Date(a.updated_at),title:(a,b)=>a.title.localeCompare(b.title)};
+  cur.sort(srt[LF.o]);$("#lc").textContent=cur.length+" résultat(s)";
+  $("#lg").innerHTML=cur.slice(0,shown).map((x,i)=>{
+   const pct=x.total?Math.min(100,x.progress/x.total*100):0,img=safeUrl(x.picture);
+   return `<button class="item" data-i="${i}" aria-label="Détails : ${esc(x.title)}">${img?`<img loading="lazy" src="${esc(img)}" alt="">`:""}<div>
+    <h3>${esc(x.title)}</h3><span class="tag">${esc(st[x.status]||x.status)}</span> · ${x.score?esc(x.score)+"/10":"non noté"}
+    <br><span class="mu">${A?"Épisodes":"Chapitres"} : ${esc(x.progress)}/${x.total?esc(x.total):"?"}${A?"":" · Vol. "+esc(x.volumes_read)}</span>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <span class="mu">${esc(String(x.media_type).toUpperCase())}${x.mean?" · ★ "+esc(x.mean):""}<br>MàJ ${x.updated_at?esc(new Date(x.updated_at).toLocaleDateString("fr-FR")):"–"}</span></div></button>`}).join("")||msg("Aucune entrée.");
+  $("#more").innerHTML=cur.length>shown?`<button id="mb">Afficher plus (${cur.length-shown} restants)</button>`:"";
+  if($("#mb"))$("#mb").onclick=()=>{shown+=PAGE;draw()};
+  $$("#lg .item").forEach(b=>b.onclick=()=>detail(cur[b.dataset.i],k));
+ };
+ ["lq","lsf","lso"].forEach(i=>$("#"+i).oninput=()=>draw(true));
+ $("#csv").onclick=()=>{
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const rows=[["id","titre","statut","note","progression","mis_a_jour"],...cur.map(x=>[x.id,x.title,x.status,x.score,x.progress,x.updated_at])];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));
+  a.download=`mal_${user}_${k}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ draw();
+}
+function detail(x,k){
+ const A=k==="anime",img=safeUrl(x.picture);
+ $("#dc").innerHTML=`<h2 style="margin-top:0">${esc(x.title)}</h2>${img?`<img src="${esc(img)}" alt="">`:""}
+  <p><b>${esc(ST[k][x.status]||x.status)}</b> · Note : ${x.score?esc(x.score)+"/10":"non noté"}<br>
+  ${A?"Épisodes vus":"Chapitres lus"} : ${esc(x.progress)} / ${x.total?esc(x.total):"?"}
+  ${A?"":"<br>Volumes lus : "+esc(x.volumes_read)}<br>Type : ${esc(String(x.media_type).toUpperCase())} · Note MAL : ${x.mean?esc(x.mean):"–"}
+  <br>Dernière mise à jour : ${x.updated_at?esc(new Date(x.updated_at).toLocaleString("fr-FR")):"–"}</p>
+  <div class="chips">${x.genres.map(g=>`<span>${esc(g)}</span>`).join("")}</div>
+  <p><a href="https://myanimelist.net/${k}/${encodeURIComponent(String(x.id))}" target="_blank" rel="noopener noreferrer">Voir sur MyAnimeList ↗</a></p>`;
+ $("#dlg").showModal();
+}
+
+/* Classement officiel */
+async function renderRank(){
+ const el=$("#rk"),k=kind();el.innerHTML=skel();
+ try{if(!rankings)rankings=await getJson("rankings.json")}catch(e){el.innerHTML=msg("Classement indisponible : "+e.message,1);return}
+ const R=rankings[k]||[];
+ el.innerHTML=`<h2>🏆 Top 10 officiel (${k==="anime"?"anime":"manga"})</h2><div class="grid">${R.map(n=>{const img=safeUrl(n.picture);
+  return `<article class="item">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(n.title)}">`:""}<div><h3>#${esc(n.rank)} ${esc(n.title)}</h3>
+  <span class="mu">★ ${n.mean?esc(n.mean):"–"}<br>${k==="anime"?"Épisodes":"Chapitres"} : ${n.total?esc(n.total):"?"}</span></div></article>`}).join("")||msg("Aucune donnée.")}</div>`;
+}
+
+/* Démarrage */
+(async()=>{
+ try{idx=await getJson("index.json")}catch(e){
+  $("#badge").textContent="Données : indisponibles";
+  $("#ov").innerHTML=msg("Aucune donnée trouvée. Lancez le workflow « Mise à jour MyAnimeList » dans l'onglet Actions de votre dépôt GitHub (voir les instructions).",1);return}
+ const d=new Date(idx.generated_at);
+ $("#badge").className="badge ok";$("#badge").style.cssText="padding:.25rem .6rem;border:2px solid var(--ok)";
+ $("#badge").textContent="Données du "+d.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
+ $("#user").innerHTML=idx.users.map(u=>`<option value="${esc(u.name)}">${esc(u.name)}${u.error?" (erreur)":""}</option>`).join("");
+ const names=idx.users.map(u=>u.name),want=new URLSearchParams(location.search).get("u")||ls("mal_user");
+ user=names.includes(want)?want:(idx.users.find(u=>!u.error)||idx.users[0])?.name||"";
+ $("#user").value=user;
+ render();
+})();
+</script>
+</body>
+</html>
